@@ -59,6 +59,11 @@ These need the project owner's approval.
 | Cancel | `DELETE /analyses/{id}` | The progress page needs cancel and the API table has no endpoint for it. |
 | Fusion gap | "No strong indicators" plus "Inconclusive" gives Inconclusive | Section 13.4 does not cover this case. |
 | Voice check headline | The message of the section 8.4 table; coloured only for a detection | A green headline could reassure someone who is being scammed. |
+| Manifest column 8 | `speaker_or_identity` | The column list wraps mid-name in the specification; its example rows have 11 values. |
+| ASVspoof 2019 LA splits | Its official train, dev and eval sets are used as train, validation and test | Re-splitting would make the published targets incomparable. |
+| Held-out generator | Its whole group goes to test, out of training and validation | Keeps both section 7 split rules true at once. |
+| Video | Deferred by the project owner on 14 December 2026 | No academic email for two of the request forms. It is still a required module. |
+| Stage 3 gate, speakers | Speakers come from open speech datasets; nobody is recorded. Approved by the project owner on 14 December 2026 | Replaces "at least 10 consented speakers recorded". Each dataset's terms must allow voice cloning, which is still to be checked. |
 
 ## Open questions about the specification
 

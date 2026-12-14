@@ -55,7 +55,8 @@ One test warning: Starlette marks `httpx` in its test client as deprecated.
 - Uploads are decoded in the API container, not in a worker, and FFmpeg's network isolation is a
   protocol allow-list rather than a separate network namespace.
 - Behind the Docker proxy all local visitors share one upload limit.
-- The browser journeys have not yet run in CI, or in Chromium. CI runs them on `main` only.
+- CI runs the browser journeys on `main` only, not on pull requests. They passed in Chromium there
+  after the merge (commit `50c5fa5`).
 - Not tested: Firefox, Safari, a real phone, a screen reader, or load.
 - `bot`, `prometheus` and `grafana` services are not in Docker Compose yet.
 
