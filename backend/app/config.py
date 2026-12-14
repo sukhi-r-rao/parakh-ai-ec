@@ -20,6 +20,16 @@ class Settings(BaseSettings):
     s3_bucket: str = "parakh-uploads"
     s3_secure: bool = False
     health_timeout_seconds: float = 2.0
+    # Anonymous uploads per IP address (specification section 15).
+    analyze_rate_limit: str = "20/hour"
+    # Empty means "use redis_url".
+    ratelimit_storage_uri: str = ""
+    # Hours before uploads and anonymous results are deleted.
+    retention_hours: int = 24
+    # Text and image requests wait this long before answering 202.
+    sync_wait_seconds: float = 15.0
+    # Pause between job stages in the mock detectors, so progress is visible.
+    mock_stage_delay_seconds: float = 0.4
 
 
 @lru_cache

@@ -1,13 +1,13 @@
 import { Route, Routes } from "react-router";
 import Layout from "./components/Layout";
+import Analyse from "./pages/Analyse";
 import Landing from "./pages/Landing";
 import Placeholder from "./pages/Placeholder";
+import Progress from "./pages/Progress";
+import Results from "./pages/Results";
 
 /** Routes from specification section 17. Pages are filled in by later stages. */
 const PLACEHOLDERS = [
-  { path: "/analyse", title: "Analyse" },
-  { path: "/jobs/:id", title: "Progress" },
-  { path: "/results/:id", title: "Results" },
   { path: "/history", title: "History" },
   { path: "/login", title: "Sign in" },
   { path: "/register", title: "Create account" },
@@ -21,6 +21,9 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<Landing />} />
+        <Route path="/analyse" element={<Analyse />} />
+        <Route path="/jobs/:id" element={<Progress />} />
+        <Route path="/results/:id" element={<Results />} />
         {PLACEHOLDERS.map(({ path, title }) => (
           <Route key={path} path={path} element={<Placeholder title={title} />} />
         ))}

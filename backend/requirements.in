@@ -3,10 +3,17 @@ alembic
 celery[redis]>=5,<6
 fastapi
 minio
+pdfplumber
+pillow
 psycopg[binary]
 pydantic>=2
 pydantic-settings
+python-docx
+python-magic
+python-multipart
 python-ulid
+pyyaml
 redis
+slowapi
 sqlalchemy>=2,<3
 uvicorn[standard]

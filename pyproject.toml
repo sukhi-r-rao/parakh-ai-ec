@@ -12,9 +12,14 @@ extend-exclude = ["node_modules"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI declares parameters as calls in argument defaults.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Header"]
+
 [tool.ruff.lint.isort]
 # backend/alembic holds our migrations; the "alembic" import is the library.
 known-third-party = ["alembic"]
+known-first-party = ["app", "ml", "media"]
 
 [tool.ruff.lint.per-file-ignores]
 "backend/alembic/versions/*" = ["E501"]
@@ -28,12 +33,12 @@ warn_unused_ignores = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-# Celery ships without type information.
-module = ["celery.*"]
+# These libraries ship without (complete) type information.
+module = ["celery.*", "magic", "docx", "slowapi.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-pythonpath = ["backend", "."]
+pythonpath = ["backend", ".", "tests"]
 testpaths = ["tests"]
 addopts = "-ra"
 

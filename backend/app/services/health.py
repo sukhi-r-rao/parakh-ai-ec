@@ -45,7 +45,9 @@ def check_workers() -> set[str]:
     Workers are started with ``-n fast@host`` and ``-n heavy@host``.
     """
     try:
-        inspector = celery_app.control.inspect(timeout=get_settings().health_timeout_seconds)
+        inspector = celery_app.control.inspect(
+            timeout=get_settings().health_timeout_seconds, limit=2
+        )
         replies = inspector.ping() or {}
         return {node.split("@", 1)[0] for node in replies}
     except Exception:

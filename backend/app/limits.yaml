@@ -1,0 +1,29 @@
+# Upload limits (specification section 3). Change here; no code edits needed.
+text:
+  extensions: [txt, pdf, docx]
+  max_bytes: 1048576
+  min_words: 50
+  max_words: 10000
+image:
+  extensions: [jpg, jpeg, png, webp]
+  max_bytes: 15728640
+  min_side: 64
+  max_side: 8000
+audio:
+  extensions: [wav, mp3, m4a, ogg, opus]
+  max_bytes: 26214400
+  min_seconds: 1
+  max_seconds: 300
+reference:
+  # The genuine sample in a family voice check.
+  extensions: [wav, mp3, m4a, ogg, opus]
+  max_bytes: 26214400
+  min_seconds: 5
+  max_seconds: 120
+video:
+  extensions: [mp4, mov, webm]
+  max_bytes: 104857600
+  min_seconds: 2
+  max_seconds: 120
+  max_long_side: 1920
+  max_short_side: 1080

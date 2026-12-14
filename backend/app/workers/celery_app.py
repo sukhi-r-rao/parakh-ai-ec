@@ -16,4 +16,8 @@ celery_app.conf.update(
     broker_transport_options={"socket_connect_timeout": 2, "socket_timeout": 5},
     task_ignore_result=True,
     timezone="UTC",
+    beat_schedule={
+        # Specification section 16: delete expired files every 15 minutes.
+        "delete-expired": {"task": "app.workers.tasks.fast_cleanup", "schedule": 15 * 60},
+    },
 )
