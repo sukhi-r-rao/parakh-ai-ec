@@ -5,10 +5,12 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException
 
-from app.api.v1 import health
+from app.api.v1 import analyses, analyze, health, jobs, limits
 from app.config import Settings, get_settings
+from app.ratelimit import limiter
 from app.schemas.errors import AppError, ErrorBody, ErrorCode, ErrorResponse
 
 logger = logging.getLogger(__name__)
@@ -34,6 +36,11 @@ async def _http_error(_: Request, exc: HTTPException) -> JSONResponse:
     return _error(exc.status_code, code, str(exc.detail))
 
 
+async def _rate_limited(_: Request, exc: RateLimitExceeded) -> JSONResponse:
+    message = "Too many uploads from this address. Please try again later."
+    return _error(429, ErrorCode.RATE_LIMITED, message, {"limit": str(exc.detail)})
+
+
 async def _unexpected_error(_: Request, exc: Exception) -> JSONResponse:
     logger.error("Unhandled error", exc_info=exc)
     return _error(500, ErrorCode.INTERNAL_ERROR, "Something went wrong on our side.")
@@ -53,8 +60,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(AppError, _app_error)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, _validation_error)  # type: ignore[arg-type]
     app.add_exception_handler(HTTPException, _http_error)  # type: ignore[arg-type]
+    app.add_exception_handler(RateLimitExceeded, _rate_limited)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, _unexpected_error)
-    app.include_router(health.router, prefix="/api/v1")
+    app.state.limiter = limiter
+    for module in (health, limits, analyze, jobs, analyses):
+        app.include_router(module.router, prefix="/api/v1")
     return app
 
 

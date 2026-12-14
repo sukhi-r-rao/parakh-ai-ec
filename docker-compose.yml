@@ -12,6 +12,7 @@ x-backend: &backend
   build:
     context: .
     dockerfile: backend/Dockerfile
+    target: runtime
   restart: unless-stopped
   environment:
     ENVIRONMENT: ${ENVIRONMENT:-development}
@@ -21,6 +22,7 @@ x-backend: &backend
     S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
     S3_SECRET_KEY: ${S3_SECRET_KEY:?}
     S3_BUCKET: ${S3_BUCKET:?}
+    ANALYZE_RATE_LIMIT: ${ANALYZE_RATE_LIMIT:-20/hour}
 
 services:
   nginx:
@@ -66,8 +68,12 @@ services:
   worker-fast:
     <<: *backend
     command: celery -A app.workers.celery_app worker -Q fast -n fast@%h --concurrency=2 --loglevel=INFO
-    depends_on:
+    depends_on: &worker-needs
       redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      minio:
         condition: service_healthy
     healthcheck:
       <<: *timing
@@ -76,12 +82,21 @@ services:
   worker-heavy:
     <<: *backend
     command: celery -A app.workers.celery_app worker -Q heavy -n heavy@%h --concurrency=1 --loglevel=INFO
+    depends_on: *worker-needs
+    healthcheck:
+      <<: *timing
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d heavy@$$HOSTNAME --timeout 5"]
+
+  beat:
+    <<: *backend
+    # Schedules the clean-up of expired files.
+    command: celery -A app.workers.celery_app beat --loglevel=INFO --schedule=/tmp/beat-schedule --pidfile=/tmp/beat.pid
     depends_on:
       redis:
         condition: service_healthy
     healthcheck:
       <<: *timing
-      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d heavy@$$HOSTNAME --timeout 5"]
+      test: ["CMD-SHELL", "kill -0 $$(cat /tmp/beat.pid)"]
 
   postgres:
     image: postgres:16-alpine
@@ -118,6 +133,37 @@ services:
     healthcheck:
       <<: *timing
       test: ["CMD", "mc", "ready", "local"]
+
+  # Only for `make test`. The tests drop every table, so this database is separate and temporary.
+  test-db:
+    profiles: [test]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: test-only
+      POSTGRES_DB: parakh_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      retries: 30
+
+  tests:
+    profiles: [test]
+    image: parakh-tests
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: test
+    depends_on:
+      test-db:
+        condition: service_healthy
+    environment:
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:test-only@test-db:5432/parakh_test
+    working_dir: /repo
+    volumes:
+      - .:/repo
+    command: pytest --cov -p no:cacheprovider
 
 volumes:
   pgdata:

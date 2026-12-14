@@ -2,7 +2,7 @@
 COMPOSE = docker compose
 PYTHON ?= python
 
-.PHONY: up down logs ps install test lint format lock
+.PHONY: up down logs ps install test e2e lint format lock
 
 # Creates .env from the example on the first run only.
 .env:
@@ -26,8 +26,12 @@ install:
 	npm --prefix frontend ci
 
 test:
-	$(PYTHON) -m pytest --cov
+	$(COMPOSE) run --rm --build tests
 	npm --prefix frontend test
+
+# Browser journeys. Needs `make up` with a raised ANALYZE_RATE_LIMIT in .env.
+e2e:
+	npm --prefix tests/e2e test
 
 lint:
 	$(PYTHON) -m ruff check .
