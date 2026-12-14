@@ -7,7 +7,7 @@ Date: 14 December 2026. Machine: Windows 11, i5-13420H, 16 GB RAM, Docker 29.3.0
 | Requirement | State |
 |---|---|
 | A fresh clone runs with one command on a second machine | **Not done.** `make up` works on the development machine with new volumes. |
-| CI green | **Not done.** The workflow runs on GitHub; its first result has not been recorded here yet. |
+| CI green | **Done.** All four jobs passed on `main` at commit `7b4d062`. |
 | All dataset requests sent | **Not done.** See [dataset_access.md](../dataset_access.md). |
 
 The stage is therefore not finished, and no tag has been created.

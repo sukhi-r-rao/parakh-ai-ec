@@ -14,9 +14,20 @@ updates:
         update-types: [version-update:semver-major]
       - dependency-name: react-router
         update-types: [version-update:semver-major]
+      # TypeScript 7 fails the checks; @types/node follows the Node version in use.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
   - package-ecosystem: docker
     directories: [/backend, /deploy/nginx]
     schedule: { interval: weekly }
+    ignore:
+      # The specification fixes Python 3.11.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: node
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
