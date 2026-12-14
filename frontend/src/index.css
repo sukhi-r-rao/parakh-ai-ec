@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  /* One accent colour. #855b00 on white has a contrast ratio above 5:1. */
+  --color-accent: #855b00;
+  --color-accent-strong: #684700;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-card: 12px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

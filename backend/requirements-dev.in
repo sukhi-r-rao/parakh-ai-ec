@@ -1,0 +1,7 @@
+-r requirements.in
+black
+httpx
+mypy
+pytest
+pytest-cov
+ruff

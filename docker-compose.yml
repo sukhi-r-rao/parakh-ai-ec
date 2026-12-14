@@ -1,0 +1,124 @@
+name: parakh
+
+x-healthcheck-timing: &timing
+  interval: 30s
+  timeout: 15s
+  retries: 3
+  start_period: 60s
+  start_interval: 3s
+
+x-backend: &backend
+  image: parakh-backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  restart: unless-stopped
+  environment:
+    ENVIRONMENT: ${ENVIRONMENT:-development}
+    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+    REDIS_URL: redis://redis:6379/0
+    S3_ENDPOINT: minio:9000
+    S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+    S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+    S3_BUCKET: ${S3_BUCKET:?}
+
+services:
+  nginx:
+    image: parakh-nginx
+    build:
+      context: .
+      dockerfile: deploy/nginx/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-80}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      <<: *timing
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+
+  api:
+    <<: *backend
+    # Apply migrations and create the bucket before serving.
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head &&
+        python -m app.services.storage &&
+        exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    healthcheck:
+      <<: *timing
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=10)"
+
+  worker-fast:
+    <<: *backend
+    command: celery -A app.workers.celery_app worker -Q fast -n fast@%h --concurrency=2 --loglevel=INFO
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      <<: *timing
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d fast@$$HOSTNAME --timeout 5"]
+
+  worker-heavy:
+    <<: *backend
+    command: celery -A app.workers.celery_app worker -Q heavy -n heavy@%h --concurrency=1 --loglevel=INFO
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      <<: *timing
+      test: ["CMD-SHELL", "celery -A app.workers.celery_app inspect ping -d heavy@$$HOSTNAME --timeout 5"]
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      <<: *timing
+      # -h forces TCP, so the temporary server used during first-time setup does not count.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      <<: *timing
+      test: ["CMD", "redis-cli", "ping"]
+
+  minio:
+    # MinIO no longer publishes its own images. This is Chainguard's build, pinned by digest.
+    image: cgr.dev/chainguard/minio@sha256:a5d54a78afeaed84a5e8b58e68bb19257945156cecf1ed3bf463e9301a514ac4
+    restart: unless-stopped
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?}
+      MC_CONFIG_DIR: /tmp/.mc
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      <<: *timing
+      test: ["CMD", "mc", "ready", "local"]
+
+volumes:
+  pgdata:
+  miniodata:

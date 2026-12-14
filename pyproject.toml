@@ -1,0 +1,45 @@
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+extend-exclude = "node_modules"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["backend", "."]
+extend-exclude = ["node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+# backend/alembic holds our migrations; the "alembic" import is the library.
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/alembic/versions/*" = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "backend"
+explicit_package_bases = true
+disallow_untyped_defs = true
+warn_unused_ignores = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# Celery ships without type information.
+module = ["celery.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = ["backend", "."]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["backend/app", "ml/common"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 80

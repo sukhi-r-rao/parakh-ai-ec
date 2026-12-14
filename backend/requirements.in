@@ -1,0 +1,12 @@
+# Edit this file, then run `make lock` to update requirements.txt.
+alembic
+celery[redis]>=5,<6
+fastapi
+minio
+psycopg[binary]
+pydantic>=2
+pydantic-settings
+python-ulid
+redis
+sqlalchemy>=2,<3
+uvicorn[standard]
