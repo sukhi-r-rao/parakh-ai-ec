@@ -27,7 +27,7 @@ Open each page, read the current terms, and follow its instructions. The pages r
 |---|---|---|---|---|
 | ASVspoof 2019 LA | <https://datashare.ed.ac.uk/handle/10283/3336> | check | | |
 | ASVspoof 2021 LA/DF | <https://www.asvspoof.org/index2021.html> | check | | |
-| In-the-Wild | <https://deepfake-total.com/in_the_wild> | check | | |
+| In-the-Wild | <https://deepfake-total.com/in_the_wild> (script: `scripts/download_in_the_wild.py`, direct link, about 8.2 GB) | check | | |
 | MLAAD | <https://huggingface.co/datasets/mueller91/MLAAD> | check | | |
 | Common Voice (Hindi + second language) | <https://commonvoice.mozilla.org/en/datasets> (did not respond to the check) | check | | |
 | IndicVoices | <https://ai4bharat.iitm.ac.in/datasets/indicvoices> | check | | |
