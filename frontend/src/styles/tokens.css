@@ -1,0 +1,52 @@
+/* Design tokens (frontend spec section 3). Components use these, never raw colours. */
+
+/* Bone: the light theme (app pages and light scenes). Warm paper, near-black ink, one flare. */
+:root,
+[data-theme="paper"] {
+  --bg: #f1ece2;
+  --bg-raised: #fbf9f4;
+  --bg-sunken: #e8e2d5;
+  --ink: #0b0b0e;
+  --ink-2: #494a52;
+  --ink-3: #7a7b83;
+  --line: #d8d1c2;
+  --gold: #c2310d;
+  --gold-soft: rgba(194, 49, 13, 0.09);
+  --status-indicators: #c2310d;
+  --status-clear: #0f6e43;
+  --status-inconclusive: #5c6070;
+  --status-failed: #6b6e7a;
+  --glow: #f3c4a0;
+  color-scheme: light;
+}
+
+/* Night: the dark theme (hero, dark scenes, 404). Blue-black, bone ink, flare orange. */
+[data-theme="stone"] {
+  --bg: #08090d;
+  --bg-raised: #10121a;
+  --bg-sunken: #05060a;
+  --ink: #f3efe7;
+  --ink-2: #a7a9b6;
+  --ink-3: #6a6d7c;
+  --line: #20232e;
+  --gold: #ff5a2c;
+  --gold-soft: rgba(255, 90, 44, 0.14);
+  --status-indicators: #ff6a3d;
+  --status-clear: #3ddc97;
+  --status-inconclusive: #98a2b8;
+  --status-failed: #7b7f8c;
+  --glow: #ff7a45;
+  color-scheme: dark;
+}
+
+:root {
+  --font-display: "Instrument Serif", "Times New Roman", serif;
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 120ms;
+  --dur-2: 240ms;
+  --dur-3: 480ms;
+  --dur-4: 900ms;
+}

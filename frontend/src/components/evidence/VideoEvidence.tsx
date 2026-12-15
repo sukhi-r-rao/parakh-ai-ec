@@ -30,13 +30,18 @@ export default function VideoEvidence({ videoUrl, frames, token }: Props) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {source ? (
-        <video ref={video} src={source} controls className="max-h-96 w-full rounded-lg bg-black" />
+        <video
+          ref={video}
+          src={source}
+          controls
+          className="max-h-96 w-full rounded-input bg-sunken"
+        />
       ) : (
-        <div className="h-48 animate-pulse rounded-card bg-slate-200" />
+        <div className="skeleton h-48" />
       )}
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-ink2">
         Score of each sampled frame. Select a bar or a thumbnail to jump to that moment.
       </p>
       <ResponsiveContainer width="100%" height={120}>
@@ -49,7 +54,7 @@ export default function VideoEvidence({ videoUrl, frames, token }: Props) {
           />
           <Bar
             dataKey="score"
-            fill="#855b00"
+            fill="var(--gold)"
             isAnimationActive={false}
             cursor="pointer"
             onClick={(_, index) => seek(frames[index].timestamp_s)}
@@ -73,11 +78,11 @@ function Thumbnail(props: { frame: Frame; token: string; onSelect: (seconds: num
   return (
     <button onClick={() => props.onSelect(props.frame.timestamp_s)} className="w-full text-left">
       {source ? (
-        <img src={source} alt={`Frame at ${at}`} className="w-full rounded-lg" />
+        <img src={source} alt={`Frame at ${at}`} className="w-full rounded-input" />
       ) : (
-        <span className="block aspect-video animate-pulse rounded-lg bg-slate-200" />
+        <span className="block skeleton aspect-video" />
       )}
-      <span className="text-sm">
+      <span className="mono mt-1 block !normal-case !tracking-normal text-ink2">
         {at}: {band(props.frame.score)}
       </span>
     </button>

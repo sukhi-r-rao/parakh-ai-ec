@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /results/
+Disallow: /jobs/
+Disallow: /history
+Disallow: /admin
+Disallow: /__dev/
