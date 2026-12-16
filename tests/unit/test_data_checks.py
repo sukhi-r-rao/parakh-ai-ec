@@ -4,6 +4,7 @@ import functools
 import http.server
 import shutil
 import subprocess
+import tempfile
 import threading
 import zipfile
 from pathlib import Path
@@ -221,3 +222,67 @@ def test_whatsapp_video_is_h264_with_a_shorter_long_side(tmp_path: Path) -> None
     out = simulate(source, tmp_path / "wa", "video")
     info = ffprobe(out, "stream=codec_name,width,height")
     assert int(info["width"]) == 848 and int(info["height"]) % 2 == 0
+
+
+class FlakyHandler(http.server.BaseHTTPRequestHandler):
+    """Serves DATA with ranges, but cuts the first plain request off half way."""
+
+    data = bytes(range(256)) * 400
+    cut_next = True
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        pass
+
+    def do_GET(self) -> None:
+        wanted = self.headers.get("Range")
+        start = int(wanted.split("=")[1].rstrip("-")) if wanted else 0
+        body = self.data[start:]
+        self.send_response(206 if wanted else 200)
+        if wanted:
+            self.send_header(
+                "Content-Range", f"bytes {start}-{len(self.data) - 1}/{len(self.data)}"
+            )
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if FlakyHandler.cut_next:
+            FlakyHandler.cut_next = False
+            self.wfile.write(body[: len(body) // 2])
+            self.wfile.flush()
+            self.close_connection = True
+            return
+        self.wfile.write(body)
+
+
+def test_fetch_resumes_after_the_connection_drops() -> None:
+    import hashlib
+
+    FlakyHandler.cut_next = True
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FlakyHandler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        target = Path(tempfile.mkdtemp()) / "got.bin"
+        url = f"http://127.0.0.1:{httpd.server_port}/x"
+        md5 = hashlib.md5(FlakyHandler.data).hexdigest()  # noqa: S324
+        assert fetch(url, target, md5=md5).read_bytes() == FlakyHandler.data
+    finally:
+        httpd.shutdown()
+
+
+def test_a_short_download_is_never_accepted() -> None:
+    class AlwaysShort(FlakyHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(self.data)))
+            self.end_headers()
+            self.wfile.write(self.data[:100])
+            self.close_connection = True
+
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), AlwaysShort)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        target = Path(tempfile.mkdtemp()) / "got.bin"
+        with pytest.raises(OSError, match="received"):
+            fetch(f"http://127.0.0.1:{httpd.server_port}/x", target, attempts=3)
+        assert not target.exists()
+    finally:
+        httpd.shutdown()

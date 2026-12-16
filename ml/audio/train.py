@@ -100,6 +100,12 @@ def main() -> None:
     parser.add_argument("--max-val", type=int, help="use only this many validation clips")
     parser.add_argument("--frontend", default=None, help="Hugging Face name; default XLS-R 300M")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--max-hours",
+        type=float,
+        help="stop training after this long, then validate and save, so a session cut-off "
+        "(Kaggle ends one at about 12 hours) cannot lose the run",
+    )
     args = parser.parse_args()
 
     random.seed(SEED)
@@ -136,6 +142,8 @@ def main() -> None:
                         num_workers=args.workers, drop_last=True)  # fmt: skip
     val_loader = DataLoader(Clips(val, args.root, False), args.batch_size, num_workers=args.workers)
 
+    started = time.monotonic()
+    out_of_time = False
     for epoch in range(start_epoch, args.epochs):
         model.train()
         total, count = 0.0, 0
@@ -149,7 +157,15 @@ def main() -> None:
             scaler.update()
             total, count = total + float(loss), count + 1
             if count % 100 == 0:
-                print(f"epoch {epoch + 1} step {count} loss {total / count:.4f}", flush=True)
+                spent = (time.monotonic() - started) / 60
+                print(
+                    f"epoch {epoch + 1} step {count} loss {total / count:.4f} ({spent:.1f} min)",
+                    flush=True,
+                )
+            if args.max_hours and time.monotonic() - started > args.max_hours * 3600:
+                out_of_time = True
+                print("Time budget reached: validating and saving.", flush=True)
+                break
         result = {"epoch": epoch + 1, "train_loss": total / max(count, 1)}
         result.update(evaluate(model, val_loader, device))
         history.append(result)
@@ -160,6 +176,8 @@ def main() -> None:
         torch.save({"model": model.state_dict(), "optimiser": optimiser.state_dict(),
                     "history": history, "epoch": epoch + 1, "best": best}, last)  # fmt: skip
         (args.out / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
+        if out_of_time:
+            break
 
 
 if __name__ == "__main__":
