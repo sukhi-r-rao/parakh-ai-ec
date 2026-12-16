@@ -11,6 +11,8 @@ datasets/**
 !datasets/**/*.csv
 !datasets/**/README.md
 !datasets/**/.gitkeep
+# Downloads carry their own CSV files, so block them again.
+datasets/raw/
 *.onnx
 *.pt
 *.pth
