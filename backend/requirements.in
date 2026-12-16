@@ -4,6 +4,7 @@ celery[redis]>=5,<6
 fastapi
 minio
 pdfplumber
+numpy
 pillow
 psycopg[binary]
 pydantic>=2

@@ -156,6 +156,14 @@ mypy-extensions==1.2.0
     #   black
     #   librt
     #   mypy
+numpy==2.4.6 ; python_full_version < '3.12'
+    # via
+    #   -c backend/requirements.txt
+    #   -r backend/requirements.in
+numpy==2.5.5 ; python_full_version >= '3.12'
+    # via
+    #   -c backend/requirements.txt
+    #   -r backend/requirements.in
 opentelemetry-api==1.46.1
     # via
     #   -c backend/requirements.txt

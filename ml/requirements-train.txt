@@ -1,0 +1,6 @@
+# For training on Kaggle or Colab. Not needed by the backend.
+numpy
+scikit-learn
+soundfile
+torch
+transformers

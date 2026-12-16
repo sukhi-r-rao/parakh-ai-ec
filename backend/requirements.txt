@@ -70,6 +70,10 @@ markupsafe==3.0.4
     # via mako
 minio==7.2.20
     # via -r backend/requirements.in
+numpy==2.4.6 ; python_full_version < '3.12'
+    # via -r backend/requirements.in
+numpy==2.5.5 ; python_full_version >= '3.12'
+    # via -r backend/requirements.in
 opentelemetry-api==1.46.1
     # via fastapi
 packaging==26.3
