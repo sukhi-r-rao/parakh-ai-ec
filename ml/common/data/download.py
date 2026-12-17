@@ -8,6 +8,7 @@ inside the target folder.
 import hashlib
 import http.client
 import shutil
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -31,8 +32,10 @@ def fetch(
     sha256: str | None = None,
     md5: str | None = None,
     attempts: int = 30,
+    wait: float = 5.0,
 ) -> Path:
-    """Download `url` to `target`, continuing a partial file after a dropped connection.
+    """Download `url` to `target`, continuing a partial file after a dropped connection
+    and trying again, with growing pauses, when the server answers 429 or 5xx.
 
     The file is accepted only when its size matches what the server announced, and its
     checksum matches if one is given. A short download is never reported as success.
@@ -42,7 +45,7 @@ def fetch(
     target.parent.mkdir(parents=True, exist_ok=True)
     part = target.with_name(target.name + ".part")
     total: int | None = None
-    for _ in range(attempts):
+    for attempt in range(attempts):
         start = part.stat().st_size if part.exists() else 0
         if total is not None and start >= total:
             break
@@ -54,9 +57,12 @@ def fetch(
                 with part.open("ab" if resumed else "wb") as handle:
                     shutil.copyfileobj(response, handle, CHUNK)
         except urllib.error.HTTPError as error:
-            if error.code != 416 or not start:  # 416: the file on disk is already complete
-                raise
-            break
+            if error.code == 416 and start:  # the file on disk is already complete
+                break
+            if error.code in (429, 500, 502, 503, 504):  # the server is busy: try again
+                time.sleep(min(wait * 2**attempt, 120))
+                continue
+            raise
         except (OSError, http.client.HTTPException):
             continue  # dropped connection: ask again from where the file ends
         if total is None:

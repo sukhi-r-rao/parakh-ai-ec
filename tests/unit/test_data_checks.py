@@ -286,3 +286,52 @@ def test_a_short_download_is_never_accepted() -> None:
         assert not target.exists()
     finally:
         httpd.shutdown()
+
+
+class BusyHandler(http.server.BaseHTTPRequestHandler):
+    """Answers 502 twice, then serves the file; /missing is always 404."""
+
+    data = b"payload" * 100
+    failures_left = 2
+    hits = 0
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+        pass
+
+    def do_GET(self) -> None:
+        BusyHandler.hits += 1
+        if self.path == "/missing":
+            self.send_error(404)
+            return
+        if BusyHandler.failures_left:
+            BusyHandler.failures_left -= 1
+            self.send_error(502)
+            return
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(self.data)))
+        self.end_headers()
+        self.wfile.write(self.data)
+
+
+def test_fetch_tries_again_when_the_server_is_busy(tmp_path: Path) -> None:
+    BusyHandler.failures_left, BusyHandler.hits = 2, 0
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), BusyHandler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        result = fetch(f"http://127.0.0.1:{httpd.server_port}/x", tmp_path / "x.bin", wait=0.01)
+    finally:
+        httpd.shutdown()
+    assert result.read_bytes() == BusyHandler.data
+    assert BusyHandler.hits == 3
+
+
+def test_fetch_does_not_retry_a_missing_file(tmp_path: Path) -> None:
+    BusyHandler.hits = 0
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), BusyHandler)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    try:
+        with pytest.raises(OSError):
+            fetch(f"http://127.0.0.1:{httpd.server_port}/missing", tmp_path / "m.bin", wait=0.01)
+    finally:
+        httpd.shutdown()
+    assert BusyHandler.hits == 1
