@@ -48,8 +48,9 @@ def crop(audio: np.ndarray, rng: random.Random | None) -> np.ndarray:
 
 
 class Clips(Dataset):  # type: ignore[type-arg]
-    def __init__(self, samples: list[Sample], root: Path, training: bool):
+    def __init__(self, samples: list[Sample], root: Path, training: bool, augmenting: bool = True):
         self.samples, self.root, self.training = samples, root, training
+        self.augmenting = augmenting
 
     def __len__(self) -> int:
         return len(self.samples)
@@ -60,7 +61,7 @@ class Clips(Dataset):  # type: ignore[type-arg]
             random.Random(SEED + index + int(time.time_ns() % 1_000_000)) if self.training else None
         )
         audio = crop(load(self.root / sample.path), rng)
-        if rng:
+        if rng and self.augmenting:
             audio = augment(audio, rng)
         return torch.from_numpy(audio), int(sample.label == "spoof")
 
@@ -94,8 +95,16 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--epochs", type=int, default=5)
     parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--lr", type=float, default=1e-6, help="learning rate, as in SSL-AASIST")
-    parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument(
+        "--lr", type=float, default=1e-5, help="learning rate of the XLS-R front end"
+    )
+    parser.add_argument(
+        "--lr-head", type=float, default=1e-4, help="learning rate of the AASIST back end"
+    )
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument(
+        "--no-augment", action="store_true", help="for diagnosis: train on clean audio"
+    )
     parser.add_argument("--max-train", type=int, help="use only this many training clips")
     parser.add_argument("--max-val", type=int, help="use only this many validation clips")
     parser.add_argument("--frontend", default=None, help="Hugging Face name; default XLS-R 300M")
@@ -124,7 +133,12 @@ def main() -> None:
         val = chooser.sample(val, min(args.max_val, len(val)))
 
     model = Model(SSLModel(args.frontend) if args.frontend else None).to(device)
-    optimiser = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=1e-4)
+    front = list(model.ssl_model.parameters())
+    front_ids = {id(p) for p in front}
+    head = [p for p in model.parameters() if id(p) not in front_ids]
+    optimiser = torch.optim.Adam(
+        [{"params": front, "lr": args.lr}, {"params": head, "lr": args.lr_head}], weight_decay=1e-4
+    )
     loss_fn = nn.CrossEntropyLoss(weight=class_weights(train).to(device))
     scaler = torch.amp.GradScaler(enabled=device == "cuda")
 
@@ -138,28 +152,36 @@ def main() -> None:
         history, start_epoch, best = state["history"], state["epoch"], state["best"]
         print(f"Resumed after epoch {start_epoch}")
 
-    loader = DataLoader(Clips(train, args.root, True), args.batch_size, shuffle=True,
-                        num_workers=args.workers, drop_last=True)  # fmt: skip
+    loader = DataLoader(
+        Clips(train, args.root, True, not args.no_augment),
+        args.batch_size,
+        shuffle=True,
+        num_workers=args.workers,
+        drop_last=True,
+    )
     val_loader = DataLoader(Clips(val, args.root, False), args.batch_size, num_workers=args.workers)
 
     started = time.monotonic()
     out_of_time = False
     for epoch in range(start_epoch, args.epochs):
         model.train()
-        total, count = 0.0, 0
+        total, count, skipped = 0.0, 0, 0
         for audio, labels in loader:
             audio, labels = audio.to(device), labels.to(device)
             optimiser.zero_grad(set_to_none=True)
             with torch.autocast(device_type=device, dtype=torch.float16, enabled=device == "cuda"):
                 loss = loss_fn(model(audio).float(), labels)
             scaler.scale(loss).backward()
+            scale_before = scaler.get_scale()
             scaler.step(optimiser)
             scaler.update()
+            skipped += scaler.get_scale() < scale_before  # fp16 overflow: the step was dropped
             total, count = total + float(loss), count + 1
             if count % 100 == 0:
                 spent = (time.monotonic() - started) / 60
                 print(
-                    f"epoch {epoch + 1} step {count} loss {total / count:.4f} ({spent:.1f} min)",
+                    f"epoch {epoch + 1} step {count} loss {total / count:.4f} "
+                    f"({spent:.1f} min, {skipped} steps skipped)",
                     flush=True,
                 )
             if args.max_hours and time.monotonic() - started > args.max_hours * 3600:

@@ -84,8 +84,11 @@ def reverb(audio: Audio, rng: random.Random) -> Audio:
     decay = np.exp(-6.9 * np.arange(length) / length)  # 60 dB down at the end
     response = generator.standard_normal(length) * decay
     response[0] = 1.0  # keep the direct sound
-    wet = np.convolve(audio.astype(np.float64), response / np.abs(response).sum() * 2)[: len(audio)]
-    return wet.astype(np.float32)
+    response = response / np.abs(response).sum() * 2
+    # Convolution through the FFT: the same result as np.convolve, hundreds of times faster.
+    size = 1 << (len(audio) + length - 2).bit_length()
+    spectrum = np.fft.rfft(audio.astype(np.float64), size) * np.fft.rfft(response, size)
+    return np.fft.irfft(spectrum, size)[: len(audio)].astype(np.float32)
 
 
 def augment(audio: Audio, rng: random.Random, p: float = 0.5) -> Audio:

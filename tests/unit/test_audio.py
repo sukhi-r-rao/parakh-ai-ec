@@ -236,3 +236,22 @@ def test_codec_roundtrip_returns_the_audio_when_ffmpeg_is_missing(monkeypatch) -
     monkeypatch.setattr(augment.subprocess, "run", missing)
     audio = tone(1.0)
     assert augment.codec_roundtrip(audio, random.Random(0)) is audio
+
+
+def test_fft_reverb_equals_direct_convolution() -> None:
+    import random
+
+    from ml.audio.augment import reverb
+
+    audio = tone(1.0, 0.3, hz=500)
+    rng_a, rng_b = random.Random(5), random.Random(5)
+    fast = reverb(audio, rng_a)
+    # Rebuild the same room and convolve the slow way.
+    generator = np.random.default_rng(rng_b.getrandbits(32))
+    length = int(rng_b.uniform(0.2, 0.8) * SAMPLE_RATE)
+    response = generator.standard_normal(length) * np.exp(-6.9 * np.arange(length) / length)
+    response[0] = 1.0
+    slow = np.convolve(audio.astype(np.float64), response / np.abs(response).sum() * 2)[
+        : len(audio)
+    ]
+    assert np.allclose(fast, slow, atol=1e-5)
