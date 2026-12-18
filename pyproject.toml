@@ -41,7 +41,7 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 # Training code needs PyTorch, which the backend image does not install, so it cannot be
 # type-checked there. ssl_aasist.py is vendored from SSL_Anti-spoofing and kept close to it.
-module = ["ml.audio.ssl_aasist", "ml.audio.train", "ml.audio.baseline"]
+module = ["ml.audio.ssl_aasist", "ml.audio.train", "ml.audio.evaluate", "ml.audio.baseline"]
 ignore_errors = true
 ignore_missing_imports = true
 

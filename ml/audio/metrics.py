@@ -14,8 +14,9 @@ def eer(spoof_scores: ArrayLike, bonafide_scores: ArrayLike) -> tuple[float, flo
     if spoof.size == 0 or bonafide.size == 0:
         raise ValueError("EER needs at least one spoof and one bona fide score")
     thresholds = np.unique(np.concatenate([spoof, bonafide]))
+    spoof, bonafide = np.sort(spoof), np.sort(bonafide)
     # Flag a clip as spoof when score >= threshold.
-    miss = np.array([(spoof < t).mean() for t in thresholds])  # spoof let through
-    false_alarm = np.array([(bonafide >= t).mean() for t in thresholds])  # genuine flagged
+    miss = np.searchsorted(spoof, thresholds, side="left") / spoof.size  # spoof let through
+    false_alarm = 1 - np.searchsorted(bonafide, thresholds, side="left") / bonafide.size
     index = int(np.argmin(np.abs(miss - false_alarm)))
     return float((miss[index] + false_alarm[index]) / 2), float(thresholds[index])
