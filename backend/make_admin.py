@@ -1,4 +1,7 @@
-"""Make an existing account an administrator: docker compose exec api python make_admin.py someone@example.com"""
+"""Make an existing account an administrator.
+
+Usage: docker compose exec api python make_admin.py someone@example.com
+"""
 
 import sys
 
