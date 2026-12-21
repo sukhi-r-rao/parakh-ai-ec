@@ -8,6 +8,7 @@ from ml.common.decision.labels import Label
 
 PARTS = {
     "video_face": "the video",
+    "video_frames": "the video frames",
     "audio_spoof": "the audio",
     "image": "the image",
     "text": "the text",

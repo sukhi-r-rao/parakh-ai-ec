@@ -4,6 +4,77 @@
  */
 
 export interface paths {
+    "/api/v1/admin/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Feedback */
+        get: operations["list_feedback_api_v1_admin_feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/feedback/{feedback_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Status */
+        patch: operations["change_status_api_v1_admin_feedback__feedback_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Status */
+        get: operations["get_status_api_v1_admin_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Analyses
+         * @description The signed-in user's past checks, newest first.
+         */
+        get: operations["list_analyses_api_v1_analyses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analyses/{analysis_id}": {
         parameters: {
             query?: never;
@@ -34,6 +105,46 @@ export interface paths {
         };
         /** Get Asset */
         get: operations["get_asset_api_v1_analyses__analysis_id__assets__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses/{analysis_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Feedback
+         * @description Tell us a result was wrong (or right). Only the owner can.
+         */
+        post: operations["send_feedback_api_v1_analyses__analysis_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analyses/{analysis_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report
+         * @description The result as a PDF.
+         */
+        get: operations["get_report_api_v1_analyses__analysis_id__report_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -127,6 +238,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Login */
+        post: operations["login_api_v1_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_v1_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh */
+        post: operations["refresh_api_v1_auth_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Register */
+        post: operations["register_api_v1_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -188,6 +367,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdminStatus */
+        AdminStatus: {
+            /** Models */
+            models: components["schemas"]["ModelInfo"][];
+            /** Services */
+            services: {
+                [key: string]: string;
+            };
+        };
         /** AnalysisResult */
         AnalysisResult: {
             /** Analysis Id */
@@ -314,6 +502,13 @@ export interface components {
             job_id: string;
             result?: components["schemas"]["AnalysisResult"] | null;
         };
+        /** Credentials */
+        Credentials: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+        };
         /** DetectorResult */
         DetectorResult: {
             /** Alpha */
@@ -375,6 +570,62 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
         };
+        /** FeedbackIn */
+        FeedbackIn: {
+            /**
+             * Allow Training
+             * @default false
+             */
+            allow_training: boolean;
+            /** Comment */
+            comment?: string | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "wrong" | "right";
+        };
+        /** FeedbackItem */
+        FeedbackItem: {
+            /** Allow Training */
+            allow_training: boolean;
+            /** Analysis Id */
+            analysis_id: string;
+            /** Comment */
+            comment: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Modality */
+            modality: string | null;
+            /** Overall Label */
+            overall_label: string | null;
+            /** Signed In */
+            signed_in: boolean;
+            status: components["schemas"]["FeedbackStatus"];
+            /** Verdict */
+            verdict: string;
+        };
+        /** FeedbackPage */
+        FeedbackPage: {
+            /** Items */
+            items: components["schemas"]["FeedbackItem"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * FeedbackStatus
+         * @enum {string}
+         */
+        FeedbackStatus: "new" | "reviewed" | "added_to_dataset" | "dismissed";
         /** FrameEvidence */
         FrameEvidence: {
             /** Face Box */
@@ -422,6 +673,32 @@ export interface components {
             type: "heatmap";
             /** Url */
             url: string;
+        };
+        /** History */
+        History: {
+            /** Items */
+            items: components["schemas"]["HistoryItem"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** HistoryItem */
+        HistoryItem: {
+            /** Analysis Id */
+            analysis_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Filename */
+            filename: string;
+            label: components["schemas"]["Label"] | null;
+            modality: components["schemas"]["Modality"];
+            status: components["schemas"]["AnalysisStatus"];
         };
         /** ImageLimits */
         ImageLimits: {
@@ -480,6 +757,30 @@ export interface components {
          * @enum {string}
          */
         Modality: "text" | "image" | "audio" | "voice_check" | "video";
+        /** ModelInfo */
+        ModelInfo: {
+            /** Installed */
+            installed: boolean;
+            /** Licence */
+            licence: string | null;
+            /** Name */
+            name: string;
+            /** Revision */
+            revision: string | null;
+            /** Source */
+            source: string;
+            /** Task */
+            task: string;
+            /** Version */
+            version: string;
+        };
+        /** NewAccount */
+        NewAccount: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+        };
         /** Overall */
         Overall: {
             /** Disagreement */
@@ -513,6 +814,18 @@ export interface components {
              */
             type: "segment";
         };
+        /**
+         * Session
+         * @description The access token lives for 15 minutes. The refresh token is an HttpOnly cookie.
+         */
+        Session: {
+            /** Access Token */
+            access_token: string;
+            /** Email */
+            email: string;
+            /** Role */
+            role: string;
+        };
         /** SpectrogramEvidence */
         SpectrogramEvidence: {
             /**
@@ -522,6 +835,10 @@ export interface components {
             type: "spectrogram";
             /** Url */
             url: string;
+        };
+        /** StatusChange */
+        StatusChange: {
+            status: components["schemas"]["FeedbackStatus"];
         };
         /** TextLimits */
         TextLimits: {
@@ -566,7 +883,7 @@ export interface components {
          * WarningCode
          * @enum {string}
          */
-        WarningCode: "mock_result" | "heavy_compression" | "clipping" | "low_snr" | "very_short" | "low_resolution" | "grayscale_converted" | "no_audio_track" | "no_face";
+        WarningCode: "mock_result" | "heavy_compression" | "clipping" | "low_snr" | "very_short" | "low_resolution" | "grayscale_converted" | "no_audio_track" | "no_face" | "unusable_audio" | "limited_training" | "uncalibrated" | "borrowed_model" | "speaker_check_missing";
     };
     responses: never;
     parameters: never;
@@ -576,11 +893,213 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_feedback_api_v1_admin_feedback_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                status?: components["schemas"]["FeedbackStatus"] | null;
+                verdict?: string | null;
+                modality?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_status_api_v1_admin_feedback__feedback_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                feedback_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_status_api_v1_admin_status_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminStatus"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_analyses_api_v1_analyses_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+                modality?: components["schemas"]["Modality"] | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["History"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_analysis_api_v1_analyses__analysis_id__get: {
         parameters: {
             query?: never;
             header?: {
                 "x-analysis-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 analysis_id: string;
@@ -623,6 +1142,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-analysis-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 analysis_id: string;
@@ -663,6 +1183,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-analysis-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 analysis_id: string;
@@ -699,10 +1220,100 @@ export interface operations {
             };
         };
     };
+    send_feedback_api_v1_analyses__analysis_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-analysis-token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_analyses__analysis_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-analysis-token"?: string | null;
+                authorization?: string | null;
+            };
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     analyze_audio_api_v1_analyze_audio_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -780,7 +1391,9 @@ export interface operations {
     analyze_image_api_v1_analyze_image_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -867,7 +1480,9 @@ export interface operations {
     analyze_text_api_v1_analyze_text_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -928,6 +1543,15 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
             /** @description Too Many Requests */
             429: {
                 headers: {
@@ -951,7 +1575,9 @@ export interface operations {
     analyze_video_api_v1_analyze_video_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1029,7 +1655,9 @@ export interface operations {
     analyze_voice_check_api_v1_analyze_voice_check_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1104,6 +1732,121 @@ export interface operations {
             };
         };
     };
+    login_api_v1_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Credentials"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    logout_api_v1_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    refresh_api_v1_auth_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                parakh_refresh?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_api_v1_auth_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccount"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_health_api_v1_health_get: {
         parameters: {
             query?: never;
@@ -1138,6 +1881,7 @@ export interface operations {
             query?: never;
             header?: {
                 "x-analysis-token"?: string | null;
+                authorization?: string | null;
             };
             path: {
                 job_id: string;

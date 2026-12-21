@@ -1,0 +1,38 @@
+# Adds the trained models to the worker. Use together with the main file:
+#   docker compose -f docker-compose.yml -f docker-compose.models.yml up --build -d
+# Put best.pt in ./models/audio/ (or set MODEL_DIR). Model files are never committed.
+x-models: &models
+  image: parakh-ml
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+    target: models
+  volumes:
+    - ${MODEL_DIR:-./models}:/models:ro
+
+services:
+  worker-heavy:
+    <<: *models
+    environment: &model-env
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+      REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT: minio:9000
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?}
+      S3_BUCKET: ${S3_BUCKET:?}
+      AUDIO_MODEL_PATH: /models/audio/best.pt
+      MODELS_DIR: /models
+      HF_HOME: /tmp/hf
+  # Text and images run here. One process, so the models are loaded only once.
+  api:
+    environment:
+      AUDIO_MODEL_PATH: /models/audio/best.pt
+      MODELS_DIR: /models
+    volumes:
+      - ${MODEL_DIR:-./models}:/models:ro
+
+  worker-fast:
+    <<: *models
+    environment: *model-env
+    command: celery -A app.workers.celery_app worker -Q fast -n fast@%h --concurrency=1 --loglevel=INFO

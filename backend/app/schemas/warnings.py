@@ -13,6 +13,11 @@ class WarningCode(StrEnum):
     GRAYSCALE_CONVERTED = "grayscale_converted"
     NO_AUDIO_TRACK = "no_audio_track"
     NO_FACE = "no_face"
+    UNUSABLE_AUDIO = "unusable_audio"
+    LIMITED_TRAINING = "limited_training"
+    UNCALIBRATED = "uncalibrated"
+    BORROWED_MODEL = "borrowed_model"
+    SPEAKER_CHECK_MISSING = "speaker_check_missing"
 
 
 WARNING_MESSAGES: dict[WarningCode, str] = {
@@ -27,4 +32,17 @@ WARNING_MESSAGES: dict[WarningCode, str] = {
     WarningCode.GRAYSCALE_CONVERTED: "The image is grayscale.",
     WarningCode.NO_AUDIO_TRACK: "No audio track.",
     WarningCode.NO_FACE: "No face detected.",
+    WarningCode.UNUSABLE_AUDIO: (
+        "The audio could not be analysed: it is unreadable, too short or almost silent."
+    ),
+    WarningCode.LIMITED_TRAINING: (
+        "Experimental: the model learned from clean studio speech and can be wrong on phone "
+        "recordings and newer voice tools."
+    ),
+    WarningCode.UNCALIBRATED: "The percentage is a raw model score, not a measured probability.",
+    WarningCode.BORROWED_MODEL: (
+        "Experimental: a ready-made public model that this project has not tested. "
+        "It can easily be wrong."
+    ),
+    WarningCode.SPEAKER_CHECK_MISSING: "Matching the voice to a known person is not built yet.",
 }

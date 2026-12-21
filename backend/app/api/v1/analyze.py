@@ -14,6 +14,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 from starlette.datastructures import UploadFile as FormFile
 
+from app.api.deps import identify
 from app.config import get_settings
 from app.db.models import Analysis, FileKind
 from app.db.session import get_session
@@ -27,6 +28,7 @@ from app.services.analyses import Upload
 from app.services.storage import Storage, get_storage
 
 router = APIRouter(
+    dependencies=[Depends(identify)],
     prefix="/analyze",
     responses={status: {"model": ErrorResponse} for status in (400, 413, 415, 429, 503)},
 )

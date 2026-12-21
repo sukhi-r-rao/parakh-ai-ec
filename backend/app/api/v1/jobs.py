@@ -3,13 +3,16 @@
 from fastapi import APIRouter, Depends, Header
 from sqlalchemy.orm import Session
 
+from app.api.deps import identify
 from app.db.models import Job
 from app.db.session import get_session
 from app.schemas.analyze import JobStatus
 from app.schemas.errors import AppError, ErrorCode, ErrorResponse
 from app.services import analyses
 
-router = APIRouter()
+router = APIRouter(
+    dependencies=[Depends(identify)],
+)
 
 
 @router.get("/jobs/{job_id}", response_model=JobStatus, responses={404: {"model": ErrorResponse}})

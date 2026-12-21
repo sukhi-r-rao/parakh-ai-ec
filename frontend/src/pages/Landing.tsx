@@ -1,96 +1,115 @@
-import { Link } from "react-router";
+import { useEffect, useMemo, useRef } from "react";
+import { Helmet } from "react-helmet-async";
+import { Link, useOutletContext } from "react-router";
+import StatusIcon from "../components/StatusIcon";
+import { copy } from "../content/copy";
+import { detectTier } from "../lib/device";
+import { LABELS } from "../lib/labels";
+import Doubt from "../sections/film/scenes/Doubt";
+import Hero from "../sections/film/scenes/Hero";
+import Kinds from "../sections/film/scenes/Kinds";
+import Story from "../sections/film/Story";
 
-const MODALITIES = [
-  { name: "Audio", text: "Voice notes and calls saved as files, with a family voice check." },
-  { name: "Image", text: "Fully AI-generated pictures, with a map of what influenced the model." },
-  { name: "Video", text: "Face manipulation, frame by frame, plus the audio track." },
-  { name: "Text", text: "English writing only. Low reliability: the weakest signal here." },
-];
+const section = "border-t border-line py-14 md:py-20";
+const heading = "serif text-[clamp(28px,3.4vw,40px)] leading-tight";
 
-const STEPS = [
-  { title: "Upload", text: "Add the file or paste the text you received." },
-  { title: "Check", text: "Specialist models look for signs of AI generation." },
-  { title: "Read the evidence", text: "See the result, why it was given and how sure it is." },
-];
+/** Fades each `.reveal` block in the first time it is scrolled to. Without JS support, all show. */
+function useReveal() {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("reveal-in");
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.15 },
+    );
+    root.current?.querySelectorAll(".reveal").forEach((element) => {
+      element.classList.add("reveal-wait");
+      observer.observe(element);
+    });
+    return () => observer.disconnect();
+  }, []);
+  return root;
+}
 
-const LIMITS = [
-  "It does not prove who created a file, or certify that it is untouched.",
-  "It can miss content from AI tools, especially new ones.",
-  "It does not decide whether what the content claims is true.",
-  "Missing metadata is not proof that something was faked.",
-];
-
-const card = "rounded-card border border-slate-200 bg-white p-6";
-
+/** Two scroll animations (the lens opening, the file types sliding by), then calm sections. */
 export default function Landing() {
+  const root = useReveal();
+  const theme = useOutletContext<string>();
+  const tier = useMemo(() => detectTier(), []);
   return (
-    <div className="space-y-12">
-      <section className="max-w-2xl space-y-6">
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          Know before you trust.
-        </h1>
-        <p className="text-lg text-slate-700">
-          An AI verification assistant for India that looks for deepfakes and voice-clone scams,
-          handles forwarded and compressed media, and says &ldquo;I&rsquo;m not sure&rdquo; instead
-          of guessing.
-        </p>
-        <Link
-          to="/analyse"
-          className="inline-block rounded-lg bg-accent px-6 py-3 font-semibold text-white hover:bg-accent-strong"
-        >
-          Analyse a file
-        </Link>
-      </section>
+    <div ref={root}>
+      <Helmet>
+        <title>Parakh AI · Deepfake and voice-scam checker</title>
+      </Helmet>
 
-      <section aria-labelledby="checks">
-        <h2 id="checks" className="mb-4 text-xl font-semibold">
-          What it checks
-        </h2>
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {MODALITIES.map(({ name, text }) => (
-            <li key={name} className={card}>
-              <h3 className="mb-2 font-semibold">{name}</h3>
-              <p className="text-sm text-slate-700">{text}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Story
+        tier={tier}
+        theme={theme}
+        scenes={[
+          {
+            id: "top",
+            name: "Parakh",
+            len: 0.6,
+            node: (progress) => <Hero progress={progress} tier={tier} dark={theme === "stone"} />,
+          },
+          { id: "problem", name: "The problem", len: 1.2, node: () => <Doubt /> },
+        ]}
+      />
+      <Story
+        tier={tier}
+        theme={theme}
+        scenes={[{ id: "kinds", name: "What it checks", len: 2.6, node: () => <Kinds /> }]}
+      />
 
-      <section aria-labelledby="how">
-        <h2 id="how" className="mb-4 text-xl font-semibold">
-          How it works
-        </h2>
-        <ol className="grid gap-4 sm:grid-cols-3">
-          {STEPS.map(({ title, text }, index) => (
-            <li key={title} className={card}>
-              <h3 className="mb-2 font-semibold">
-                {index + 1}. {title}
-              </h3>
-              <p className="text-sm text-slate-700">{text}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <section aria-labelledby="limits" className={card}>
-          <h2 id="limits" className="mb-4 text-xl font-semibold">
-            What it cannot do
+      <div className="mx-auto max-w-[1168px] px-5 md:px-6">
+        <section aria-labelledby="answers" className={`${section} reveal`}>
+          <h2 id="answers" className={heading}>
+            Three possible answers
           </h2>
-          <ul className="list-disc space-y-2 pl-4 text-sm text-slate-700">
-            {LIMITS.map((limit) => (
-              <li key={limit}>{limit}</li>
-            ))}
+          <ul className="mt-8 grid gap-5 md:grid-cols-3">
+            {copy.honest.outcomes.map((outcome) => {
+              const key = outcome.key as keyof typeof LABELS;
+              return (
+                <li key={key} className="card lift p-6">
+                  <StatusIcon label={key} size={24} />
+                  <h3 className="mt-3 font-semibold">{LABELS[key].text}</h3>
+                  <p className="mt-2 text-ink2">{outcome.meaning}</p>
+                </li>
+              );
+            })}
           </ul>
         </section>
-        <section aria-labelledby="privacy" className={card}>
-          <h2 id="privacy" className="mb-4 text-xl font-semibold">
-            Your privacy
-          </h2>
-          <p className="text-sm text-slate-700">
-            Uploaded files are deleted after 24 hours. They are not sent to any outside service: the
-            models run on the project&rsquo;s own machines.
-          </p>
+
+        <section className={`${section} reveal grid gap-12 md:grid-cols-2`}>
+          <div>
+            <h2 className={heading}>{copy.trust.cantTitle}</h2>
+            <ul className="mt-6 grid gap-3 text-ink2">
+              {copy.trust.cant.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h2 className={heading}>{copy.trust.keepTitle}</h2>
+            <ul className="mt-6 grid gap-3 text-ink2">
+              {copy.trust.keep.slice(0, 2).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className={`${section} reveal text-center`}>
+          <h2 className={heading}>{copy.trust.close}</h2>
+          <Link to="/analyse" className="btn btn-primary mt-8 inline-flex">
+            {copy.hero.primary}
+          </Link>
         </section>
       </div>
     </div>

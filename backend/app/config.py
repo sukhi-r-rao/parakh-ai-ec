@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     sync_wait_seconds: float = 15.0
     # Pause between job stages in the mock detectors, so progress is visible.
     mock_stage_delay_seconds: float = 0.4
+    # Path to the trained audio checkpoint. Empty means audio results are mock ones.
+    audio_model_path: str = ""
+    # Folder holding the ready-made image, face and text models. Empty means mock results.
+    models_dir: str = ""
+    # Signs sign-in tokens. Required in production.
+    jwt_secret: str = ""
 
 
 @lru_cache

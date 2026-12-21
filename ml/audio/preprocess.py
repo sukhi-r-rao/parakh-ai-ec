@@ -6,7 +6,9 @@ The same function is used for training data and for uploads.
 """
 
 import subprocess
+import tempfile
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 from numpy.typing import NDArray
@@ -53,21 +55,29 @@ class Prepared:
     duration_s: float
     windows: list[Window]
     warnings: list[str] = field(default_factory=list)
+    offset_s: float = 0.0  # silence trimmed from the start of the original
 
 
 def decode(data: bytes) -> Audio:
-    """Any format FFmpeg reads, as mono 16 kHz float samples."""
-    try:
-        result = subprocess.run(
-            ["ffmpeg", "-nostdin", "-v", "error", "-i", "pipe:0", "-vn",
-             "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "s16le", "pipe:1"],
-            input=data,
-            capture_output=True,
-            timeout=DECODE_TIMEOUT_SECONDS,
-            check=False,
-        )  # fmt: skip
-    except subprocess.TimeoutExpired as error:
-        raise AudioRejected("decode_failed", "The audio took too long to read.") from error
+    """Any format FFmpeg reads, as mono 16 kHz float samples.
+
+    The bytes go through a temporary file: phone recordings (.m4a, .mp4) often keep their
+    index at the end of the file, which FFmpeg cannot reach when reading from a pipe.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        source = Path(folder) / "input"
+        source.write_bytes(data)
+        try:
+            result = subprocess.run(
+                ["ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe",
+                 "-i", str(source), "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE),
+                 "-f", "s16le", "pipe:1"],
+                capture_output=True,
+                timeout=DECODE_TIMEOUT_SECONDS,
+                check=False,
+            )  # fmt: skip
+        except subprocess.TimeoutExpired as error:
+            raise AudioRejected("decode_failed", "The audio took too long to read.") from error
     if result.returncode or not result.stdout:
         raise AudioRejected("decode_failed", "The audio could not be read.")
     pcm = np.frombuffer(result.stdout[: len(result.stdout) // 2 * 2], dtype="<i2")
@@ -153,4 +163,7 @@ def prepare(audio: Audio, bitrate_bps: int | None = None) -> Prepared:
         warnings.append("very_short")
 
     normalised = peak_normalise(trimmed)
-    return Prepared(normalised, len(normalised) / SAMPLE_RATE, split_windows(normalised), warnings)
+    offset = positions[0] * FRAME / SAMPLE_RATE
+    return Prepared(
+        normalised, len(normalised) / SAMPLE_RATE, split_windows(normalised), warnings, offset
+    )

@@ -1,4 +1,4 @@
-"""Upload rate limit (specification section 15)."""
+"""Upload and sign-in rate limits (specification section 15)."""
 
 from fastapi import Request
 from slowapi import Limiter
@@ -20,3 +20,9 @@ limiter = Limiter(
 )
 
 analyze_limit = limiter.shared_limit(lambda: get_settings().analyze_rate_limit, scope="analyze")
+
+# Stops the review queue being flooded.
+feedback_limit = limiter.shared_limit("20/hour", scope="feedback")
+
+# Slows down password guessing.
+auth_limit = limiter.shared_limit("10/minute", scope="auth")

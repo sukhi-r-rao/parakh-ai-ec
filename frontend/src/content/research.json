@@ -1,0 +1,45 @@
+{
+  "status": "pending",
+  "questions": [
+    {
+      "id": "RQ1",
+      "question": "How much does detection drop on AI tools it has never seen?",
+      "finding": "",
+      "chart": {
+        "type": "bar",
+        "data": []
+      },
+      "ci": []
+    },
+    {
+      "id": "RQ2",
+      "question": "How much do WhatsApp compression, double forwarding and phone re-recording hurt detection, and how much does training for them win back?",
+      "finding": "",
+      "chart": {
+        "type": "bar",
+        "data": []
+      },
+      "ci": []
+    },
+    {
+      "id": "RQ3",
+      "question": "When Parakh says 'Inconclusive', does that make the answers it does give more reliable?",
+      "finding": "",
+      "chart": {
+        "type": "bar",
+        "data": []
+      },
+      "ci": []
+    },
+    {
+      "id": "RQ4",
+      "question": "How well does voice detection work in Hindi and other Indian languages compared with English?",
+      "finding": "",
+      "chart": {
+        "type": "bar",
+        "data": []
+      },
+      "ci": []
+    }
+  ]
+}

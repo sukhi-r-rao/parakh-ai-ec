@@ -19,9 +19,10 @@ from app.schemas.result import (
     Provenance,
 )
 from app.schemas.warnings import WARNING_MESSAGES, WarningCode
-from app.services import analyses, mock_detectors
+from app.services import analyses, audio_detector, media_detectors, mock_detectors
 from app.services.storage import Storage
 from app.services.summaries import summarise
+from ml.common import borrowed
 from ml.common.decision.fusion import fuse, voice_check
 from ml.common.decision.labels import Label
 
@@ -52,6 +53,60 @@ def _detect(modality: str, info: dict, options: dict) -> mock_detectors.MockOutp
             digest, info["duration_s"], options["width"], options["height"], options["has_audio"]
         )
     return mock_detectors.text(digest)
+
+
+def _with_real_models(
+    session: Session,
+    storage: Storage,
+    analysis_id: str,
+    modality: str,
+    info: dict,
+    options: dict,
+    mock: mock_detectors.MockOutput,
+) -> mock_detectors.MockOutput:
+    """Swap mock findings for real ones wherever the model files are installed."""
+
+    def uploaded() -> bytes:
+        files = analyses.files_of(session, analysis_id)
+        source = next(f for f in files if f.kind == FileKind.INPUT)
+        return b"".join(storage.stream(source.storage_key))
+
+    if modality == Modality.IMAGE and media_detectors.enabled(borrowed.IMAGE):
+        warnings = [WarningCode.GRAYSCALE_CONVERTED] if options["grayscale"] else []
+        return media_detectors.image(uploaded(), warnings)
+    if modality == Modality.TEXT and media_detectors.enabled(borrowed.TEXT):
+        return media_detectors.text(uploaded().decode())
+    if modality == Modality.AUDIO and audio_detector.enabled():
+        return audio_detector.analyse(uploaded())
+    if modality == Modality.VOICE_CHECK and audio_detector.enabled():
+        real = audio_detector.analyse(uploaded())
+        speaker = mock.findings[0].model_copy(
+            update={
+                "label": Label.INCONCLUSIVE,
+                "calibrated_probability": 0.5,
+                "raw_score": 0.0,
+                "prediction_set": ["different", "same"],
+                "warnings": [WarningCode.SPEAKER_CHECK_MISSING],
+                "model_name": "not_built",
+            }
+        )
+        return mock_detectors.MockOutput([speaker, *real.findings], real.assets)
+    real_video = media_detectors.enabled(borrowed.FACE) and media_detectors.enabled(borrowed.IMAGE)
+    if modality == Modality.VIDEO and real_video:
+        data = uploaded()
+        output = media_detectors.video(data, info["duration_s"])
+        if options["has_audio"]:
+            sound = (
+                audio_detector.analyse(data)
+                if audio_detector.enabled()
+                else mock_detectors.audio(info["sha256"], info["duration_s"], position=1)
+            )
+            output.findings += sound.findings
+            output.assets += sound.assets
+        else:
+            output.findings[0].warnings.append(WarningCode.NO_AUDIO_TRACK)
+        return output
+    return mock
 
 
 def _decide(modality: str, output: mock_detectors.MockOutput) -> Overall:
@@ -143,6 +198,7 @@ def run(session: Session, storage: Storage, analysis_id: str) -> None:
                 return
 
         output = _detect(modality, info, options)
+        output = _with_real_models(session, storage, analysis_id, modality, info, options, output)
         locked = session.get(Analysis, analysis_id, with_for_update=True, populate_existing=True)
         if locked is None:
             return

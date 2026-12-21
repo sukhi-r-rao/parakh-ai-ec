@@ -15,6 +15,7 @@ datasets/**
 datasets/raw/
 *.onnx
 *.pt
+models/
 *.pth
 *.ckpt
 mlruns/

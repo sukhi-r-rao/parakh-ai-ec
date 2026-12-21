@@ -24,12 +24,16 @@ WINDOW_SAMPLES = 64000  # 4 seconds at 16 kHz
 class SSLModel(nn.Module):
     """wav2vec 2.0 XLS-R front end. Fine-tuned together with the back end."""
 
-    def __init__(self, name: str = XLSR_300M):
+    def __init__(self, name: str = XLSR_300M, pretrained: bool = True):
         super().__init__()
-        from transformers import Wav2Vec2Model
+        from transformers import Wav2Vec2Config, Wav2Vec2Model
 
         # SpecAugment masking is switched off, as in the original (mask=False).
-        self.model = Wav2Vec2Model.from_pretrained(name, apply_spec_augment=False)
+        if pretrained:
+            self.model = Wav2Vec2Model.from_pretrained(name, apply_spec_augment=False)
+        else:  # only the architecture: a trained checkpoint supplies every weight
+            config = Wav2Vec2Config.from_pretrained(name, apply_spec_augment=False)
+            self.model = Wav2Vec2Model(config)
         self.out_dim = self.model.config.hidden_size
 
     def extract_feat(self, input_data: Tensor) -> Tensor:

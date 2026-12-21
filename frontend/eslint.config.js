@@ -4,7 +4,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "coverage", "src/api/schema.ts"] },
+  { ignores: ["design-proof", "public", "dist", "coverage", "src/api/schema.ts"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

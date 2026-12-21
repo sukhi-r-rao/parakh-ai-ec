@@ -1,0 +1,215 @@
+/* The signed-in app: sidebar shell, panels, fields, chips, tables. Colours come from tokens. */
+
+@layer components {
+  .panel {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--bg-raised);
+    box-shadow:
+      0 1px 2px rgb(11 11 14 / 0.04),
+      0 14px 30px -20px rgb(11 11 14 / 0.25);
+  }
+  [data-theme="stone"] .panel {
+    box-shadow: 0 16px 32px -22px rgb(0 0 0 / 0.9);
+  }
+  .field {
+    min-height: 44px;
+    width: 100%;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    padding: 0 14px;
+    font-size: 14.5px;
+    transition:
+      border-color var(--dur-1),
+      box-shadow var(--dur-1);
+  }
+  textarea.field {
+    padding: 12px 14px;
+    line-height: 1.6;
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px var(--gold-soft);
+  }
+  .field::placeholder {
+    color: var(--ink-3);
+  }
+
+  .abtn {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    padding: 0 16px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      background var(--dur-1),
+      border-color var(--dur-1),
+      transform var(--dur-1);
+  }
+  .abtn:active {
+    transform: translateY(1px);
+  }
+  .abtn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .abtn-primary {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .abtn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 86%, var(--gold));
+  }
+  .abtn-outline {
+    border-color: var(--line);
+    background: var(--bg-raised);
+  }
+  .abtn-outline:hover:not(:disabled) {
+    border-color: var(--ink-3);
+  }
+  .abtn-ghost {
+    color: var(--ink-2);
+  }
+  .abtn-ghost:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+    color: var(--ink);
+  }
+  .abtn-danger {
+    border-color: color-mix(in srgb, var(--status-indicators) 45%, var(--line));
+    color: var(--status-indicators);
+  }
+  .abtn-danger:hover:not(:disabled) {
+    background: var(--gold-soft);
+  }
+  .abtn-s {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .nav-item {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 10px;
+    border-radius: 10px;
+    padding: 0 12px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-2);
+    transition: background var(--dur-1);
+  }
+  .nav-item:hover {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink);
+  }
+  .nav-item.active {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    color: var(--ink);
+  }
+
+  .chip {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    gap: 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg-raised);
+    padding: 0 14px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+    transition:
+      border-color var(--dur-1),
+      background var(--dur-1);
+  }
+  .chip:hover {
+    border-color: var(--ink-3);
+    color: var(--ink);
+  }
+  .chip[data-state="active"],
+  .chip[aria-pressed="true"] {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: color-mix(in srgb, currentColor 11%, transparent);
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .data-table th {
+    padding: 12px 12px;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 12px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  .data-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .data-table tbody tr:hover {
+    background: color-mix(in srgb, var(--ink) 3%, transparent);
+  }
+
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none !important;
+  }
+}
+.spin {
+  animation: spin 0.9s linear infinite;
+}
