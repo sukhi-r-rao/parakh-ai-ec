@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from starlette.exceptions import HTTPException
 
-from app.api.v1 import analyses, analyze, health, jobs, limits
+from app.api.v1 import admin, analyses, analyze, auth, health, jobs, limits
 from app.config import Settings, get_settings
 from app.ratelimit import limiter
 from app.schemas.errors import AppError, ErrorBody, ErrorCode, ErrorResponse
@@ -37,7 +37,7 @@ async def _http_error(_: Request, exc: HTTPException) -> JSONResponse:
 
 
 async def _rate_limited(_: Request, exc: RateLimitExceeded) -> JSONResponse:
-    message = "Too many uploads from this address. Please try again later."
+    message = "Too many requests from this address. Please try again later."
     return _error(429, ErrorCode.RATE_LIMITED, message, {"limit": str(exc.detail)})
 
 
@@ -63,7 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(RateLimitExceeded, _rate_limited)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, _unexpected_error)
     app.state.limiter = limiter
-    for module in (health, limits, analyze, jobs, analyses):
+    for module in (health, limits, analyze, jobs, analyses, auth, admin):
         app.include_router(module.router, prefix="/api/v1")
     return app
 

@@ -12,12 +12,9 @@ export function storedTheme(): Theme | null {
   }
 }
 
-/** App pages follow the saved choice, else the device setting. */
+/** Light unless the visitor chose otherwise (the toggle). */
 export function initialTheme(): Theme {
-  return (
-    storedTheme() ??
-    (window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "stone" : "paper")
-  );
+  return storedTheme() ?? "paper";
 }
 
 /** Applies a theme to the page. `fixed` pages (landing, 404) ignore the saved choice. */

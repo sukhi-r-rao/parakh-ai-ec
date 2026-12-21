@@ -30,6 +30,7 @@ export const DETECTOR_NAMES: Record<string, string> = {
   audio_spoof: "Synthetic speech",
   speaker_match: "Speaker match",
   video_face: "Face manipulation",
+  video_frames: "AI-generated frames",
   text: "Text (low reliability)",
 };
 

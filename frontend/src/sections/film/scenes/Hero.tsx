@@ -110,7 +110,7 @@ export default function Hero({
           aria-hidden="true"
         />
       )}
-      <h1 className={`hero-h1 giant ${running ? "is-live" : ""}`}>
+      <h1 className={`hero-h1 giant ${!failed && tier !== "c" ? "is-live" : ""}`}>
         Know before <br />
         you <em className="text-gold">trust.</em>
       </h1>

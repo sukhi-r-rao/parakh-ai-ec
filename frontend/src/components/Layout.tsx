@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { useSession } from "../api/session";
 import { DISCLAIMER_SHORT } from "../lib/labels";
 import { useTheme } from "../lib/theme";
 import ErrorBoundary from "./ErrorBoundary";
@@ -15,6 +16,7 @@ const NAV = [
 ];
 
 const TITLES: [RegExp, string][] = [
+  [/^\/$/, "Deepfake and voice-scam checker"],
   [/^\/analyse/, "Check a file"],
   [/^\/jobs\//, "Checking your file"],
   [/^\/results\//, "Your result"],
@@ -30,8 +32,9 @@ const PRIVATE = /^\/(results|jobs|history|admin)/;
 /** The app shell: a slim bar, the page, and a footer with the short disclaimer. */
 export default function Layout() {
   const { pathname } = useLocation();
-  // The unknown-route page is dark, like the landing page.
-  const known = pathname === "/" || TITLES.some(([pattern]) => pattern.test(pathname));
+  const session = useSession();
+  // The unknown-route page is always dark.
+  const known = TITLES.some(([pattern]) => pattern.test(pathname));
   const { theme, toggle } = useTheme(known ? undefined : "stone");
   // Braces matter: newer browsers return a Promise from scrollTo, and an effect
   // that returns anything but a function crashes React on the next page change.
@@ -51,14 +54,14 @@ export default function Layout() {
         Skip to content
       </a>
       <header className="border-b border-line">
-        <div className="mx-auto flex h-16 max-w-[1168px] items-center justify-between px-5 md:px-6">
+        <div className="mx-auto flex h-16 max-w-[1168px] items-center justify-between px-3 md:px-6">
           <Link to="/" aria-label="Parakh AI home">
             <Logo />
           </Link>
-          <nav aria-label="Main" className="flex items-center gap-5 text-sm md:gap-7">
-            <ul className="flex items-center gap-5 text-ink2 md:gap-7">
+          <nav aria-label="Main" className="flex items-center gap-2 text-sm md:gap-7">
+            <ul className="flex items-center gap-3 text-ink2 md:gap-7">
               {NAV.map(({ to, label }) => (
-                <li key={to}>
+                <li key={to} className={to === "/analyse" ? "hidden sm:block" : "hidden md:block"}>
                   <NavLink
                     to={to}
                     className={({ isActive }) =>
@@ -71,15 +74,26 @@ export default function Layout() {
               ))}
             </ul>
             <ThemeToggle theme={theme} onToggle={toggle} />
-            <Link to="/login" className="btn btn-secondary btn-s hidden sm:inline-flex">
-              Sign in
+            <Link to="/login" className="btn btn-secondary btn-s">
+              {session ? "Account" : "Sign in"}
             </Link>
+            {!session && (
+              <Link to="/register" className="btn btn-primary btn-s">
+                Sign up
+              </Link>
+            )}
           </nav>
         </div>
       </header>
-      <main id="content" className="mx-auto w-full max-w-[1168px] flex-1 px-5 py-8 md:px-6">
+      <main
+        id="content"
+        // The landing page runs edge to edge and sets its own widths.
+        className={
+          pathname === "/" ? "flex-1" : "mx-auto w-full max-w-[1168px] flex-1 px-5 py-8 md:px-6"
+        }
+      >
         <ErrorBoundary>
-          <Outlet />
+          <Outlet context={theme} />
         </ErrorBoundary>
       </main>
       <footer className="border-t border-line">

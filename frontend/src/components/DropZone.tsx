@@ -1,11 +1,10 @@
-import { AudioLines, FileText, Image as ImageIcon, Video, X } from "lucide-react";
+import { CloudUpload, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { fileSize } from "../lib/format";
+import { KINDS } from "../lib/kinds";
 import { fileProblem, type FileRule } from "../lib/validate";
 
 export type Kind = "audio" | "image" | "video" | "text";
-
-const ICONS = { audio: AudioLines, image: ImageIcon, video: Video, text: FileText };
 
 interface Props {
   kind: Kind;
@@ -16,15 +15,27 @@ interface Props {
   onChange: (file: File | null) => void;
   /** Photos can also be pasted from the clipboard. */
   paste?: boolean;
+  /** A smaller drop area, for use beside another one. */
+  compact?: boolean;
 }
 
-export default function DropZone({ kind, label, hint, rule, file, onChange, paste }: Props) {
+/** A drop area that turns into a file card once a file is chosen. */
+export default function DropZone({
+  kind,
+  label,
+  hint,
+  rule,
+  file,
+  onChange,
+  paste,
+  compact,
+}: Props) {
   const id = useId();
   const [over, setOver] = useState(false);
   const [made, setMade] = useState<{ file: File; url: string } | null>(null);
   const problem = file ? fileProblem(file, rule) : null;
   const preview = made && made.file === file && kind === "image" && !problem ? made.url : null;
-  const Icon = ICONS[kind];
+  const Icon = KINDS[kind].icon;
 
   useEffect(() => {
     if (!file || kind !== "image" || problem) return;
@@ -48,27 +59,27 @@ export default function DropZone({ kind, label, hint, rule, file, onChange, past
 
   return (
     <div>
-      <p className="mb-3 font-medium">{label}</p>
+      <p className="mb-2 text-sm font-medium">{label}</p>
       {file ? (
-        <div className="card flex items-center gap-4 p-4">
+        <div className="flex items-center gap-3 rounded-xl border border-line bg-bg p-3">
           {preview ? (
-            <img src={preview} alt="" className="size-14 rounded-input object-cover" />
+            <img src={preview} alt="" className="size-12 rounded-lg object-cover" />
           ) : (
-            <span className="grid size-14 place-items-center rounded-input bg-sunken text-ink2">
-              <Icon size={24} strokeWidth={1.5} aria-hidden="true" />
+            <span className="grid size-12 flex-none place-items-center rounded-lg bg-sunken text-ink2">
+              <Icon size={22} strokeWidth={1.5} aria-hidden="true" />
             </span>
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate font-medium">{file.name}</p>
-            <p className="mono text-ink2">{fileSize(file.size)}</p>
+            <p className="truncate text-sm font-medium">{file.name}</p>
+            <p className="text-xs text-ink2">{fileSize(file.size)}</p>
           </div>
           <button
             type="button"
             onClick={() => onChange(null)}
             aria-label={`Remove ${file.name}`}
-            className="grid size-11 place-items-center rounded-input hover:bg-sunken"
+            className="abtn abtn-ghost size-9 !p-0"
           >
-            <X size={20} strokeWidth={1.5} />
+            <X size={18} strokeWidth={1.75} />
           </button>
         </div>
       ) : (
@@ -84,15 +95,17 @@ export default function DropZone({ kind, label, hint, rule, file, onChange, past
             setOver(false);
             onChange(event.dataTransfer.files[0] ?? null);
           }}
-          className={`flex cursor-pointer flex-col items-center gap-3 rounded-card border px-6 py-12 text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gold ${
-            over ? "border-solid border-gold bg-goldsoft" : "border-dashed border-line bg-raised"
-          }`}
+          className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed text-center transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gold ${
+            compact ? "px-4 py-7" : "px-6 py-10"
+          } ${over ? "border-gold bg-goldsoft" : "border-line bg-bg hover:border-ink3"}`}
         >
-          <span className="grid size-16 place-items-center rounded-full border border-line text-ink2">
-            <Icon size={28} strokeWidth={1.25} aria-hidden="true" />
+          <span className="grid size-11 place-items-center rounded-full bg-sunken text-ink2">
+            <CloudUpload size={22} strokeWidth={1.5} aria-hidden="true" />
           </span>
-          <span className="serif text-[28px] leading-tight">Drop a file here</span>
-          <span className="textlink">or choose from your device</span>
+          <span className="text-sm font-medium">Drop a file here</span>
+          <span className="text-[13px] text-ink2">
+            or <span className="font-medium text-ink underline underline-offset-4">browse</span>
+          </span>
           <input
             id={id}
             type="file"
@@ -102,7 +115,7 @@ export default function DropZone({ kind, label, hint, rule, file, onChange, past
           />
         </label>
       )}
-      <p className="mono mt-3 text-ink2">{hint}</p>
+      <p className="mt-2 text-xs text-ink2">{hint}</p>
       {problem && (
         <p role="alert" className="mt-2 text-sm text-ind">
           <span aria-hidden="true">✕ </span>

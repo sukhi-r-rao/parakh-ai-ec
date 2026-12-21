@@ -1,0 +1,88 @@
+<!doctype html>
+{% macro task(name) %}{% set t = name|replace("_", " ")|replace("ai ", "AI ") %}{{ t[:1]|upper }}{{ t[1:] }}{% endmacro %}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Parakh AI report {{ result.analysis_id }}</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm;
+    @bottom-center { content: "Generated automatically by Parakh AI. Not proof of origin or truth.";
+      font: 8pt "DejaVu Sans", sans-serif; color: #666; } }
+  body { font: 10pt/1.5 "DejaVu Sans", sans-serif; color: #1c1c1c; }
+  h1 { font: 700 22pt "DejaVu Serif", serif; margin: 0; }
+  h2 { font: 700 13pt "DejaVu Serif", serif; margin: 20pt 0 6pt; border-bottom: 0.5pt solid #bbb; padding-bottom: 3pt; }
+  h3 { font-size: 10.5pt; margin: 0 0 3pt; }
+  .brand { display: flex; align-items: center; gap: 8pt; margin-bottom: 4pt; }
+  .mark { width: 22pt; height: 22pt; border-radius: 5pt; background: #111; }
+  .name { font: 700 15pt "DejaVu Serif", serif; }
+  .muted { color: #555; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { text-align: left; vertical-align: top; padding: 3pt 8pt 3pt 0; }
+  th { width: 28%; font-weight: 600; color: #444; }
+  .verdict { border: 1pt solid #999; border-radius: 6pt; padding: 10pt 12pt; margin-top: 8pt; }
+  .verdict strong { font: 700 15pt "DejaVu Serif", serif; display: block; margin-bottom: 4pt; }
+  .finding { border: 0.5pt solid #ccc; border-radius: 5pt; padding: 8pt 10pt; margin-bottom: 8pt; page-break-inside: avoid; }
+  .pictures { display: flex; flex-wrap: wrap; gap: 8pt; margin-top: 6pt; }
+  .pictures figure { margin: 0; width: 46%; }
+  .pictures img { width: 100%; border: 0.5pt solid #ccc; }
+  .pictures figcaption { font-size: 8pt; color: #555; }
+  .cols { display: flex; gap: 16pt; } .cols > div { flex: 1; }
+  ul { margin: 2pt 0; padding-left: 14pt; }
+  .hash { word-break: break-all; font: 8pt "DejaVu Sans Mono", monospace; }
+</style>
+</head>
+<body>
+  <div class="brand"><div class="mark"></div><span class="name">Parakh AI</span></div>
+  <h1>Analysis report</h1>
+  <p class="muted">Analysis {{ result.analysis_id }} · {{ created }}</p>
+
+  <h2>Input</h2>
+  <table>
+    <tr><th>Type</th><td>{{ kind }}</td></tr>
+    <tr><th>File name</th><td>{{ result.input.filename_display }}</td></tr>
+    <tr><th>Size</th><td>{{ size_kb }} KB</td></tr>
+    {% if result.input.duration_s %}<tr><th>Duration</th><td>{{ "%.1f"|format(result.input.duration_s) }} s</td></tr>{% endif %}
+    <tr><th>SHA-256</th><td class="hash">{{ result.input.sha256 }}</td></tr>
+  </table>
+
+  <h2>Overall result</h2>
+  <div class="verdict"><strong>{{ label }}</strong>{{ result.overall.summary }}</div>
+  {% if result.overall.disagreement %}<p>The detectors disagreed with one another, so treat this result with extra care.</p>{% endif %}
+
+  <h2>Findings</h2>
+  {% for f in findings %}
+  <div class="finding">
+    <h3>{{ task(f.item.task) }}: {{ f.label }}</h3>
+    <p class="muted" style="margin:0">Detector: {{ f.item.detector }}</p>
+    {% for w in f.warnings %}<p style="margin:3pt 0">⚠ {{ w }}</p>{% endfor %}
+    {% if f.evidence %}<div class="pictures">
+      {% for e in f.evidence %}<figure>{% if e.picture %}<img src="{{ e.picture }}" alt="">{% endif %}<figcaption>{{ e.title }}</figcaption></figure>{% endfor %}
+    </div>{% endif %}
+  </div>
+  {% endfor %}
+
+  <h2>Provenance</h2>
+  <table>
+    <tr><th>Content credentials (C2PA)</th><td>{{ provenance.get(result.provenance.c2pa, result.provenance.c2pa) }}</td></tr>
+    <tr><th>Editing software</th><td>{{ result.provenance.exif_software or "None found" }}</td></tr>
+    <tr><th>AI tool tags</th><td>{{ result.provenance.ai_tool_tags|join(", ") or "None found" }}</td></tr>
+    <tr><th>Watermark</th><td>{{ provenance.get(result.provenance.watermark, result.provenance.watermark) }}</td></tr>
+  </table>
+
+  {% if warnings %}<h2>Warnings</h2><ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+
+  <h2>Models used</h2>
+  <table>
+    {% for f in findings %}<tr><th>{{ task(f.item.task) }}</th><td>{{ f.item.model_name }}, version {{ f.item.model_version }}</td></tr>{% endfor %}
+  </table>
+
+  <h2>What Parakh AI can and cannot do</h2>
+  <div class="cols">
+    <div><h3>Parakh AI does</h3><ul>{% for line in can %}<li>{{ line }}</li>{% endfor %}</ul></div>
+    <div><h3>Parakh AI does not</h3><ul>{% for line in cannot %}<li>{{ line }}</li>{% endfor %}</ul></div>
+  </div>
+
+  <h2>Disclaimer</h2>
+  <p>{{ disclaimer }}</p>
+</body>
+</html>

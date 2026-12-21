@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { deleteAnalysis, getJob } from "../api/client";
@@ -65,7 +65,7 @@ export default function Progress() {
         title="This is taking much longer than expected."
         message="You can check again, or start over with the same file."
         action={
-          <button className="btn btn-secondary btn-s" onClick={() => location.reload()}>
+          <button className="abtn abtn-outline" onClick={() => location.reload()}>
             Check again
           </button>
         }
@@ -82,68 +82,86 @@ export default function Progress() {
   const sentence = STAGES[current][2];
 
   return (
-    <section className="mx-auto max-w-2xl py-12 md:py-24">
-      <p className="mono eyebrow">Checking your file</p>
-      <h1 className="serif mt-4 text-[clamp(34px,5vw,56px)] leading-[1.05]" aria-live="polite">
-        {stage === "queued" ? "Waiting for a free worker…" : sentence}
-      </h1>
-
-      <div
-        role="progressbar"
-        aria-label="Progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={progress}
-        className="relative mt-16 h-px bg-line"
-      >
-        <div
-          className="absolute inset-y-[-1px] left-0 h-[3px] bg-gold transition-[width] duration-[var(--dur-4)] ease-[var(--ease-out)]"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-      <ol className="mt-6 grid grid-cols-3 gap-y-4 md:grid-cols-6">
-        {STAGES.map(([name, label], index) => {
-          const done = index < current || job.data?.stage === "complete";
-          return (
-            <li
-              key={name}
-              aria-current={index === current && stage !== "queued" ? "step" : undefined}
-              className={`mono flex items-center gap-1.5 !tracking-[0.04em] ${
-                index === current ? "text-ink" : "text-ink2"
-              } ${index === current && stage !== "queued" ? "animate-pulse" : ""}`}
-            >
-              {done ? (
-                <Check size={14} strokeWidth={2} className="text-gold" aria-hidden="true" />
-              ) : null}
-              {label}
-            </li>
-          );
-        })}
-      </ol>
-      {seconds > 60 && (
-        <p className="mt-10 text-ink2">
-          This is taking longer than usual. Keep this page open; your result opens here when
-          it&apos;s ready.
+    <section className="mx-auto max-w-xl pt-6 md:pt-16">
+      <div className="panel p-6 md:p-8">
+        <p className="text-xs font-semibold uppercase tracking-wider text-ink3">
+          Checking your file
         </p>
-      )}
-      <button className="textlink mt-10 text-ink2" onClick={() => cancel.mutate()}>
-        Cancel and delete the upload
-      </button>
-      {cancel.isError && <p role="alert">{cancel.error.message}</p>}
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight" aria-live="polite">
+          {stage === "queued" ? "Waiting for a free worker…" : sentence}
+        </h1>
+
+        <div
+          role="progressbar"
+          aria-label="Progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          className="mt-6 h-2 overflow-hidden rounded-full bg-sunken"
+        >
+          <div
+            className="h-full rounded-full bg-gold transition-[width] duration-[var(--dur-4)] ease-[var(--ease-out)]"
+            style={{ width: `${Math.max(4, progress)}%` }}
+          />
+        </div>
+        <p className="mt-2 text-right text-xs text-ink2">{progress}%</p>
+
+        <ol className="mt-4 space-y-1">
+          {STAGES.map(([name, label], index) => {
+            const done = index < current || job.data?.stage === "complete";
+            const active = index === current && stage !== "queued" && !done;
+            return (
+              <li
+                key={name}
+                aria-current={active ? "step" : undefined}
+                className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
+                  active ? "bg-sunken font-medium text-ink" : done ? "text-ink2" : "text-ink3"
+                }`}
+              >
+                <span className="grid size-5 flex-none place-items-center">
+                  {done ? (
+                    <Check size={16} strokeWidth={2.5} className="text-clear" aria-hidden="true" />
+                  ) : active ? (
+                    <Loader2 size={16} className="spin text-gold" aria-hidden="true" />
+                  ) : (
+                    <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                  )}
+                </span>
+                {label}
+              </li>
+            );
+          })}
+        </ol>
+
+        {seconds > 60 && (
+          <p className="mt-5 rounded-lg bg-goldsoft p-3 text-sm">
+            This is taking longer than usual. Keep this page open; your result opens here when
+            it&apos;s ready.
+          </p>
+        )}
+        <div className="mt-6 flex justify-end border-t border-line pt-4">
+          <button className="abtn abtn-ghost abtn-s" onClick={() => cancel.mutate()}>
+            Cancel and delete the upload
+          </button>
+        </div>
+        {cancel.isError && <p role="alert">{cancel.error.message}</p>}
+      </div>
     </section>
   );
 }
 
 function Problem(props: { message: string; title?: string; action?: React.ReactNode }) {
   return (
-    <section className="mx-auto max-w-xl space-y-5 py-16">
-      <h1 className="serif text-4xl">{props.title ?? "Something went wrong"}</h1>
-      <p role="alert" className="text-ink2">
+    <section className="panel mx-auto mt-10 max-w-xl p-8">
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {props.title ?? "Something went wrong"}
+      </h1>
+      <p role="alert" className="mt-3 text-ink2">
         {props.message}
       </p>
-      <div className="flex flex-wrap gap-3">
+      <div className="mt-6 flex flex-wrap gap-3">
         {props.action}
-        <Link to="/analyse" className="btn btn-primary btn-s">
+        <Link to="/analyse" className="abtn abtn-primary">
           Check a different file
         </Link>
       </div>

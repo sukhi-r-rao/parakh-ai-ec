@@ -217,8 +217,8 @@
   transition: opacity 600ms;
 }
 .hero-art svg {
-  width: min(78vh, 70vw);
-  margin-left: 34vw;
+  width: min(70vh, 50vw);
+  margin-left: 44vw;
 }
 @media (max-width: 767px) {
   .hero-art svg {
@@ -235,7 +235,6 @@
   left: clamp(20px, 5vw, 72px);
   top: clamp(110px, 24vh, 260px);
   font-size: clamp(60px, 10.6vw, 190px);
-  transition: opacity 500ms;
 }
 .hero-h1.is-live {
   opacity: 0;
@@ -267,6 +266,9 @@
 }
 .hero-copy > :nth-child(4) {
   animation-delay: 340ms;
+}
+.hero-copy > :nth-child(3) {
+  animation: none;
 }
 @keyframes up {
   from {
@@ -717,4 +719,19 @@
     padding: 8px 12px;
     font-size: 13px;
   }
+}
+
+/* The shortened film used on the landing page. */
+.film.story {
+  background: var(--bg);
+}
+.film.story .scene.tail {
+  height: calc((var(--len) + 1) * 100svh);
+}
+.film.story.flat .scene.tail {
+  height: auto;
+}
+/* The app header sits above the first screen, so lift the hero's text back into view. */
+.film.story .hero-copy {
+  bottom: calc(clamp(36px, 7vh, 84px) + 64px);
 }

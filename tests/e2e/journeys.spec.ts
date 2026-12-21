@@ -21,7 +21,7 @@ test.beforeEach(({ page }) => {
 async function open(page: Page, tab: string) {
   await page.goto("/analyse");
   await page.getByRole("tab", { name: tab }).click();
-  await expect(page.getByRole("button", { name: "Check this file" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeDisabled();
 }
 
 async function expectResult(page: Page) {
@@ -45,7 +45,7 @@ async function remove(page: Page) {
 test("journey A: check an image, then delete it", async ({ page }) => {
   await open(page, "Photo");
   await page.locator('input[type="file"]').setInputFiles(fixture("image.png"));
-  await page.getByRole("button", { name: "Check this file" }).click();
+  await page.getByRole("button", { name: "Check", exact: true }).click();
   await expectResult(page);
   await expect(assessment(page).getByRole("heading")).toContainText(HEADLINES);
   await expect(page.getByAltText("The uploaded image with heatmap")).toBeVisible();
@@ -62,7 +62,7 @@ test("journey A: check an image, then delete it", async ({ page }) => {
 test("journey B: check a voice note", async ({ page }) => {
   await open(page, "Voice note");
   await page.locator('input[type="file"]').setInputFiles(fixture("voice-note.opus"));
-  await page.getByRole("button", { name: "Check this file" }).click();
+  await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(page).toHaveURL(/\/jobs\/jb_/);
   await expectResult(page);
   await expect(page.getByRole("list", { name: "Segment scores" })).toBeVisible();
@@ -78,7 +78,7 @@ test("journey C: family voice check", async ({ page }) => {
   const empty = page.locator('input[type="file"]');
   await empty.first().setInputFiles(fixture("reference.wav"));
   await empty.first().setInputFiles(fixture("voice-note.opus"));
-  await page.getByRole("button", { name: "Check this file" }).click();
+  await page.getByRole("button", { name: "Check", exact: true }).click();
   await expectResult(page);
   await expect(page.getByRole("region", { name: "Speaker match" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Synthetic speech" })).toBeVisible();
@@ -90,7 +90,7 @@ test("journey C: family voice check", async ({ page }) => {
 test("journey D: check a video", async ({ page }) => {
   await open(page, "Video");
   await page.locator('input[type="file"]').setInputFiles(fixture("clip.webm"));
-  await page.getByRole("button", { name: "Check this file" }).click();
+  await page.getByRole("button", { name: "Check", exact: true }).click();
   await expectResult(page);
   await expect(page.getByRole("region", { name: "Face manipulation" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Synthetic speech" })).toBeVisible();
@@ -107,19 +107,19 @@ test("journey D: check a video", async ({ page }) => {
 test("journey F: a disguised file is refused with a clear reason", async ({ page }) => {
   await open(page, "Photo");
   await page.locator('input[type="file"]').setInputFiles(fixture("not-an-image.jpg"));
-  await page.getByRole("button", { name: "Check this file" }).click();
+  await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("do not match");
 
   await page.getByRole("button", { name: /^Remove / }).click();
   await page.locator('input[type="file"]').setInputFiles(fixture("clip.mp4"));
   await expect(page.getByRole("alert").first()).toContainText("Choose a .jpg");
-  await expect(page.getByRole("button", { name: "Check this file" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeDisabled();
 });
 
 test("pasted text gets a low-reliability result", async ({ page }) => {
   await open(page, "Text");
   await page.getByRole("textbox").fill("message ".repeat(60));
-  await page.getByRole("button", { name: "Check this file" }).click();
+  await page.getByRole("button", { name: "Check", exact: true }).click();
   await expectResult(page);
   await expect(page.getByText("AI-text detection is often wrong")).toBeVisible();
 });

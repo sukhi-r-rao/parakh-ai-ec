@@ -42,3 +42,40 @@ The owner found the first landing page ordinary and supplied a reference video. 
 | Tiers | `?tier=a/b/c` still works. Tier C and reduced motion show the same scenes stacked, all content visible |
 | Content | Only real project facts. Research questions show "Results will appear here once the evaluation is complete". Nothing invented |
 | Still open | OG share image, small favicon sizes, AVIF, Telegram/paper/benchmark/site URLs, owner check of RQ wording, History/Login/Register/Admin pages |
+
+## Landing page, third pass (owner request)
+
+The scroll film was too animated. The landing page is now a quiet single column inside the normal
+app shell: no scroll effects, no 3D, no marquee. It keeps the same colours and typeface and replaces
+the "scroll film" described above. The Telegram and family voice check sections were dropped, as
+neither works yet. The film's files (`src/sections/film`, `src/three`) are unused but kept.
+
+A little motion was then added back: a load fade-up, a one-time scroll reveal, a slowly
+breathing waveform and a small card lift, all switched off under reduced motion.
+
+**Final (owner choice):** the film's opening screen (headline, waveform, glass magnifier), then
+calm sections with drawn examples. No scroll scenes. Light is now the default on every page.
+
+## Sign-in
+
+`/login` and `/register` are built (argon2, 15-minute access token, 7-day HttpOnly cookie). Added
+`/auth/logout`, which the specification does not list. Checks made while signed in are saved to the
+account and listed on `/history`, where they can be opened or deleted.
+
+**Owner adjustment:** two film animations returned: the magnifier screen opens into the problem
+screen, and the four file types slide sideways mid-page. No other film scenes.
+
+## Feedback and admin
+
+"Report wrong result" saves a report (with the untouched-by-default option to allow the file to be
+used for training). `/admin` shows services, model versions and the feedback queue to accounts whose
+role is `admin`. An account becomes an admin with `docker compose exec api python make_admin.py <email>`.
+
+## App redesign (December 2026)
+
+Owner asked for a professional, ChatGPT-style app. Every page except the landing page, About and
+Privacy now lives in `AppShell` (left sidebar with New check, History, a searchable list of recent
+checks grouped by date, and an account menu). Sign in and Sign up are a split-screen page outside
+the shell. Check is a composer with type chips; History and Admin are tables with filters, paging,
+skeleton loading and empty states. Anonymous visitors see the checks made in the current tab in the
+sidebar (kept in sessionStorage only, never sent anywhere).

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from ulid import ULID
 
@@ -60,9 +60,12 @@ def create(
 ) -> tuple[Analysis, Job, str]:
     """Store the files and create the queued records. Returns the one-time access token."""
     expires = datetime.now(UTC) + timedelta(hours=get_settings().retention_hours)
+    # A signed-in person's result is kept until they delete it; uploaded files still expire.
+    user_id = session.info.get("user_id")
     token = secrets.token_urlsafe(32)
     analysis = Analysis(
         id=new_id("an"),
+        user_id=user_id,
         modality=modality,
         status=AnalysisStatus.QUEUED,
         access_token_hash=_hash_token(token),
@@ -71,7 +74,7 @@ def create(
         input_duration_s=input_info.get("duration_s"),
         # Held here until the worker replaces it with the full result.
         result_json={"input": input_info, "options": options},
-        expires_at=expires,
+        expires_at=None if user_id else expires,
     )
     job = Job(id=new_id("jb"), analysis_id=analysis.id)
     stored: list[str] = []
@@ -103,21 +106,42 @@ def create(
 
 
 def require(session: Session, analysis_id: str, token: str | None) -> Analysis:
-    """Return the analysis if the token owns it.
+    """Return the analysis if the token or the signed-in user owns it.
 
     A wrong or missing token gets the same 404 as a missing analysis, so ids
     cannot be probed.
     """
     analysis = session.get(Analysis, analysis_id)
-    if (
-        analysis is None
-        or not token
-        or not analysis.access_token_hash
-        or not hmac.compare_digest(analysis.access_token_hash, _hash_token(token))
-        or (analysis.expires_at is not None and analysis.expires_at <= datetime.now(UTC))
-    ):
-        raise AppError(ErrorCode.NOT_FOUND, "This analysis does not exist or has expired.")
-    return analysis
+    if analysis is not None:
+        user_id = session.info.get("user_id")
+        owner = bool(user_id) and analysis.user_id == user_id
+        holder = bool(
+            token
+            and analysis.access_token_hash
+            and hmac.compare_digest(analysis.access_token_hash, _hash_token(token))
+        )
+        expired = analysis.expires_at is not None and analysis.expires_at <= datetime.now(UTC)
+        if (owner or holder) and not expired:
+            return analysis
+    raise AppError(ErrorCode.NOT_FOUND, "This analysis does not exist or has expired.")
+
+
+def history(
+    session: Session, user_id: str, page: int, page_size: int, modality: Modality | None
+) -> tuple[list[Analysis], int]:
+    """One page of a user's analyses, newest first, and how many there are."""
+    wanted = [Analysis.user_id == user_id]
+    if modality:
+        wanted.append(Analysis.modality == modality)
+    total = session.scalar(select(func.count()).select_from(Analysis).where(*wanted)) or 0
+    rows = session.scalars(
+        select(Analysis)
+        .where(*wanted)
+        .order_by(Analysis.created_at.desc(), Analysis.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+    return list(rows), total
 
 
 def files_of(session: Session, analysis_id: str) -> list[File]:

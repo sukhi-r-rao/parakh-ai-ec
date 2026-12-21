@@ -13,9 +13,9 @@ const TOC = [
 ] as const;
 
 const LIMITS = [
-  "Tools it has never seen. A brand-new AI generator can slip past, and Parakh is tested on this on purpose.",
+  "Tools it has never seen. A brand-new AI generator can slip past.",
   "Partial edits. A real clip with one fake sentence added is hard to catch.",
-  "Heavily compressed or re-recorded files. Forwarding and speaker playback hide the clues, so Parakh is tested on these too.",
+  "Heavily compressed or re-recorded files. Forwarding and speaker playback hide the clues.",
   "Text that isn't English, and short clips. There is little to go on, so it leans towards Inconclusive.",
 ];
 
@@ -47,8 +47,9 @@ export default function About() {
             A careful process, <em>explained.</em>
           </h1>
           <p className="mt-6 text-xl text-ink2">
-            Parakh is an early version. Until its detectors are trained, every result is a clearly
-            marked demonstration. This page describes what the finished checks do.
+            Parakh is an early version. Image, video and text checks use public models that this
+            project has not tested, and the family voice match is not built yet. This page describes
+            what the finished checks do.
           </p>
         </header>
 

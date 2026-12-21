@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -40,9 +40,17 @@ describe("app shell", () => {
     expect(screen.getAllByText("Indicators of AI generation detected").length).toBeGreaterThan(0);
   });
 
-  it("shows a placeholder for a route that is not built yet", () => {
+  it("asks anonymous visitors to sign in to see their history", () => {
     renderAt("/history", healthy());
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("History");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Sign in to see your history",
+    );
+  });
+
+  it("has a sign-in form that checks the email before sending", async () => {
+    renderAt("/login", healthy());
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Enter a valid email address.");
   });
 
   it("reports that services are running", async () => {

@@ -36,7 +36,7 @@ export const copy = {
     eyebrow: "What it checks",
     title: ["Four kinds of file.", "One careful process."],
     voice:
-      "Finds synthetic-speech patterns second by second, including Hindi and other Indian languages.",
+      "Looks for synthetic-speech patterns second by second. The model has learned from English speech so far.",
     photo: "Spots fully AI-generated images and shows which regions influenced the model.",
     video: "Checks faces frame by frame, checks the audio track, and shows exactly when.",
     text: "An honest, clearly-labelled estimate for English text. Never proof on its own.",
@@ -77,9 +77,9 @@ export const copy = {
     eyebrow: "Built for India",
     title: "Built for how files reach you.",
     points: [
-      "Tested on WhatsApp-style compression and files forwarded more than once.",
-      "Voice detection evaluated in Hindi and other Indian languages, not just English.",
-      "Tested on audio played through a phone speaker and recorded again, the way scam audio often arrives.",
+      "Planned tests: WhatsApp-style compression and files forwarded more than once.",
+      "Planned: voice detection in Hindi and other Indian languages, not just English.",
+      "Planned: audio played through a phone speaker and recorded again, the way scam audio often arrives.",
     ],
     stops: [
       "Original",
@@ -89,7 +89,7 @@ export const copy = {
       "Played on speaker, re-recorded",
     ],
     marquee: "Parakh · Test · Evidence · Verify · Truth ·",
-    researchTitle: "Tested like research, not just a demo.",
+    researchTitle: "Questions this project sets out to answer.",
     pending: "Results will appear here once the evaluation is complete.",
   },
   telegram: {

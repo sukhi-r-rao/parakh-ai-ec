@@ -17,6 +17,7 @@ from sqlalchemy import (
     MetaData,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -158,6 +159,8 @@ class Feedback(CreatedAt, Base):
     user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     verdict: Mapped[str]
     comment: Mapped[str | None]
+    # Ticked by the person: may Parakh AI use the file to improve detection? Off by default.
+    allow_training: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     status: Mapped[str] = mapped_column(default=FeedbackStatus.NEW)
 
 
