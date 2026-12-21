@@ -1,0 +1,63 @@
+# Production override for a small server (EC2 t3.micro, 1 GB RAM). Use together with the main file:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# It does three things: puts Caddy in front for HTTPS, keeps every other port private,
+# and caps memory so the whole stack fits. It does NOT add the ML models (demonstration mode).
+# The `build:` sections of the main file stay, so the same files also work for local testing.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    # DOMAIN is your DuckDNS name, e.g. myparakh.duckdns.org. Caddy gets a free
+    # Let's Encrypt certificate for it by itself and renews it.
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "${CADDY_HTTP_PORT:-80}:80"
+      - "${CADDY_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      nginx:
+        condition: service_healthy
+    mem_limit: 64m
+
+  nginx:
+    image: ${NGINX_IMAGE:-parakh-nginx}
+    # Reachable only from Caddy, inside Docker's private network.
+    ports: !override []
+    mem_limit: 48m
+
+  api:
+    image: ${BACKEND_IMAGE:-parakh-backend}
+    mem_limit: 256m
+
+  worker-fast:
+    image: ${BACKEND_IMAGE:-parakh-backend}
+    command: celery -A app.workers.celery_app worker -Q fast -n fast@%h --concurrency=1 --loglevel=INFO
+    mem_limit: 256m
+
+  worker-heavy:
+    image: ${BACKEND_IMAGE:-parakh-backend}
+    mem_limit: 256m
+
+  beat:
+    image: ${BACKEND_IMAGE:-parakh-backend}
+    mem_limit: 160m
+
+  postgres:
+    # Small settings: the default assumes a machine with far more memory.
+    command: >-
+      postgres -c shared_buffers=32MB -c max_connections=30 -c work_mem=2MB
+      -c maintenance_work_mem=16MB -c effective_cache_size=128MB
+    mem_limit: 160m
+
+  redis:
+    mem_limit: 64m
+
+  minio:
+    mem_limit: 220m
+
+volumes:
+  caddy_data:

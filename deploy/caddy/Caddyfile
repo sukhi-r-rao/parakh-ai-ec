@@ -1,0 +1,9 @@
+# HTTPS front door. {$DOMAIN} comes from .env. Caddy requests and renews the certificate itself.
+{$DOMAIN} {
+	encode gzip
+	# The largest upload is a 100 MB video; nginx enforces the exact limit.
+	request_body {
+		max_size 110MB
+	}
+	reverse_proxy nginx:8080
+}
